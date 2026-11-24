@@ -1,15 +1,17 @@
 package model;
 
 public class Usuario {
+    private int id;
     private String nome; // varchar(255)
     private String email; // varchar(255)
     private String senha;
     private PerfilAcessoEnum perfilAcesso; // ENUM - 1=administrador, 2=editor, 3= leitor
     private int ativo; // 0 = Não, 1 = Sim
 
-    public Usuario(String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, int ativo) {
+    public Usuario(int id,String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, int ativo) {
+        this.id = id;
         this.nome = nome;
-        email = email;
+        this.email = email;
         this.senha = senha;
         this.perfilAcesso = perfilAcesso;
         this.ativo = ativo;
@@ -28,7 +30,7 @@ public class Usuario {
     }
 
     public void setEmail(String email) {
-        email = email;
+        this.email = email;
     }
 
     public String getSenha() {
@@ -53,5 +55,13 @@ public class Usuario {
 
     public void setAtivo(int ativo) {
         this.ativo = ativo;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 }

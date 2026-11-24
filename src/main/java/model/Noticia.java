@@ -3,6 +3,7 @@ package model;
 import java.time.LocalDate;
 
 public class Noticia {
+    private int id;
     private String titulo; // varchar(255)
     private String resumo; // text ou varchar(255)
     private String texto; // text
@@ -13,7 +14,8 @@ public class Noticia {
     private SituacaoEnum situacao; // ENUM - 1=rascunho , 2=publicada , 3= arquivada
     private int destaque; // tipo um boolean 1 = destaque , 0 = não destaque
 
-    public Noticia(String titulo, String resumo, String texto, String imagemCapa, int categoria, int idAutor,LocalDate dataPublicacao, SituacaoEnum situacao, int destaque) {
+    public Noticia(int id,String titulo, String resumo, String texto, String imagemCapa, int categoria, int idAutor,LocalDate dataPublicacao, SituacaoEnum situacao, int destaque) {
+        this.id = id;
         this.titulo = titulo;
         this.resumo = resumo;
         this.texto = texto;
@@ -95,5 +97,13 @@ public class Noticia {
 
     public void setDestaque(int destaque) {
         this.destaque = destaque;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 }
