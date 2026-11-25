@@ -19,8 +19,8 @@ CREATE TABLE USUARIO (
 CREATE TABLE Arquivos (
         id_arquivo INT PRIMARY KEY AUTO_INCREMENT,
         id_noticia INT,
-        arquivo varchar(255),
-        
+        arquivo VARCHAR(255),
+        destaque INT, // colocar 0 ou 1 - 1 para capa (imagem principal), se for 0 não é imagem principal
     CONSTRAINT fk_noticia
         FOREIGN KEY (id_noticia) REFERENCES PERFIL_ACESSO (id_noticia)
         ON DELETE RESTRICT
@@ -31,14 +31,12 @@ CREATE TABLE NOTICIA (
     titulo VARCHAR(255) NOT NULL,
     resumo VARCHAR(255) NOT NULL,
     texto TEXT NOT NULL,
-    imagem_capa VARCHAR(255) NULL,
     categoria INT,
-    id_autor INT,	// ver se n precisa só ligar ao id do usuário mesmo
-    data_publicacao DATETIME NULL,
+    id_usuario INT,	
+    data_publicacao DATETIME DEFAULT GETDATE() NULL,
     situacao TINYINT NOT NULL,
-    destaque BOOLEAN NOT NULL,
-    CONSTRAINT fk_noticia_autor
-        FOREIGN KEY (id_autor) REFERENCES USUARIO (id_usuario)
+    CONSTRAINT fk_noticia_usuario
+        FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario)
         ON DELETE RESTRICT
 );
 
