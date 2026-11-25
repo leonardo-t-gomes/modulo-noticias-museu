@@ -33,7 +33,7 @@ CREATE TABLE NOTICIA (
     texto TEXT NOT NULL,
     categoria INT,
     id_usuario INT,	
-    data_publicacao DATETIME DEFAULT GETDATE() NULL,
+    data_publicacao DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
     situacao TINYINT NOT NULL,
     CONSTRAINT fk_noticia_usuario
         FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario)
