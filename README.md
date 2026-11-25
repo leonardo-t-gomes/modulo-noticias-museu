@@ -1,4 +1,5 @@
 **Projeto do Banco**
+````sql
 CREATE DATABASE IF NOT EXISTS museu_treze_de_maio;
 USE museu_treze_de_maio;
 
@@ -34,8 +35,10 @@ CREATE TABLE Arquivos (
         FOREIGN KEY (id_noticia) REFERENCES NOTICIA (id_noticia)
         ON DELETE RESTRICT
 );
+````
 
 **Populando Tabela**
+````sql
 USE museu_treze_de_maio;
 
 -- 1. Usuários (perfil_acesso: 1 = administrador, 2 = editor, 3 = leitor)
@@ -93,3 +96,4 @@ INSERT INTO Arquivos (id_noticia, arquivo, destaque) VALUES
 (3, 'uploads/noticias/digitalizacao_acervo_capa.jpg', 1),
 (3, 'uploads/noticias/catalogo_fotografico_detalhe.jpg', 0),
 (4, 'uploads/noticias/programacao_consciencia_negra_capa.jpg', 1);
+````
