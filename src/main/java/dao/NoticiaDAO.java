@@ -22,30 +22,36 @@ public class NoticiaDAO {
         this.conn = this.conexao.getConexao();
     }
 
+    private Noticia mapearNoticia(ResultSet rs) throws SQLException {
+        Date dataSql = rs.getDate("data_publicacao");
+        LocalDate dataPublicacao = (dataSql != null) ? dataSql.toLocalDate() : null;
+
+        return new Noticia(
+                rs.getInt("id_noticia"),
+                rs.getString("titulo"),
+                rs.getString("resumo"),
+                rs.getString("texto"),
+                rs.getString("imagemCapa"),
+                rs.getInt("categoria"),
+                rs.getInt("id_usuario"),
+                dataPublicacao,
+                SituacaoEnum.buscarEtiqueta(rs.getInt("situacao")),
+                rs.getInt("destaque")
+        );
+    }
+
     public List<Noticia> getNoticiaTitulo(String titulo) {
-        String sql = "SELECT * FROM noticias WHERE titulo LIKE ?";
+        String sql = "SELECT n.*, a.arquivo AS imagemCapa, COALESCE(a.destaque, 0) AS destaque " +
+                     "FROM NOTICIA n " +
+                     "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1 " +
+                     "WHERE n.titulo LIKE ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, "%" + titulo + "%");
             try (ResultSet rs = stmt.executeQuery()) {
                 List<Noticia> listaNoticia = new ArrayList<>();
 
                 while (rs.next()) {
-                    Date dataSql = rs.getDate("dataPublicacao");
-                    LocalDate dataPublicacao = (dataSql != null) ? dataSql.toLocalDate() : null;
-
-                    Noticia n = new Noticia(
-                            rs.getInt("id"),
-                            rs.getString("titulo"),
-                            rs.getString("resumo"),
-                            rs.getString("texto"),
-                            rs.getString("imagemCapa"),
-                            rs.getInt("categoria"),
-                            rs.getInt("idAutor"),
-                            dataPublicacao,
-                            SituacaoEnum.buscarEtiqueta(rs.getInt("situacao")),
-                            rs.getInt("destaque")
-                    );
-                    listaNoticia.add(n);
+                    listaNoticia.add(mapearNoticia(rs));
                 }
                 return listaNoticia;
             }
@@ -56,28 +62,15 @@ public class NoticiaDAO {
     }
 
     public List<Noticia> getNoticia() {
-        String sql = "SELECT * FROM noticias";
+        String sql = "SELECT n.*, a.arquivo AS imagemCapa, COALESCE(a.destaque, 0) AS destaque " +
+                     "FROM NOTICIA n " +
+                     "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1";
         try (PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             List<Noticia> listaNoticia = new ArrayList<>();
 
             while (rs.next()) {
-                Date dataSql = rs.getDate("dataPublicacao");
-                LocalDate dataPublicacao = (dataSql != null) ? dataSql.toLocalDate() : null;
-
-                Noticia n = new Noticia(
-                        rs.getInt("id"),
-                        rs.getString("titulo"),
-                        rs.getString("resumo"),
-                        rs.getString("texto"),
-                        rs.getString("imagemCapa"),
-                        rs.getInt("categoria"),
-                        rs.getInt("idAutor"),
-                        dataPublicacao,
-                        SituacaoEnum.buscarEtiqueta(rs.getInt("situacao")),
-                        rs.getInt("destaque")
-                );
-                listaNoticia.add(n);
+                listaNoticia.add(mapearNoticia(rs));
             }
             return listaNoticia;
         } catch (SQLException ex) {
@@ -87,23 +80,21 @@ public class NoticiaDAO {
     }
 
     public void inserir(Noticia noticia) {
-        String sql = "INSERT INTO noticias(titulo,resumo,texto,imagemCapa,categoria,idAutor,dataPublicacao,situacao,destaque) VALUES (?,?,?,?,?,?,?,?,?);";
+        String sql = "INSERT INTO NOTICIA(titulo, resumo, texto, categoria, id_usuario, data_publicacao, situacao) VALUES (?,?,?,?,?,?,?)";
         try (PreparedStatement stmt = this.conn.prepareStatement(sql)) {
             stmt.setString(1, noticia.getTitulo());
             stmt.setString(2, noticia.getResumo());
             stmt.setString(3, noticia.getTexto());
-            stmt.setString(4, noticia.getImagemCapa());
-            stmt.setInt(5, noticia.getCategoria());
-            stmt.setInt(6, noticia.getIdAutor());
+            stmt.setInt(4, noticia.getCategoria());
+            stmt.setInt(5, noticia.getIdAutor());
 
             if (noticia.getDataPublicacao() != null) {
-                stmt.setDate(7, Date.valueOf(noticia.getDataPublicacao()));
+                stmt.setDate(6, Date.valueOf(noticia.getDataPublicacao()));
             } else {
-                stmt.setDate(7, null);
+                stmt.setDate(6, null);
             }
 
-            stmt.setInt(8, noticia.getSituacao().getCodigo());
-            stmt.setInt(9, noticia.getDestaque());
+            stmt.setInt(7, noticia.getSituacao() != null ? noticia.getSituacao().getCodigo() : 0);
 
             stmt.execute();
         } catch (SQLException ex) {
@@ -112,24 +103,22 @@ public class NoticiaDAO {
     }
 
     public void editar(Noticia noticia) {
-        String sql = "UPDATE noticias SET titulo = ?, resumo = ?, texto = ?, imagemCapa = ?, categoria = ?, idAutor = ?, dataPublicacao = ?, situacao = ?, destaque = ? WHERE id = ?";
+        String sql = "UPDATE NOTICIA SET titulo = ?, resumo = ?, texto = ?, categoria = ?, id_usuario = ?, data_publicacao = ?, situacao = ? WHERE id_noticia = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setString(1, noticia.getTitulo());
             stat.setString(2, noticia.getResumo());
             stat.setString(3, noticia.getTexto());
-            stat.setString(4, noticia.getImagemCapa());
-            stat.setInt(5, noticia.getCategoria());
-            stat.setInt(6, noticia.getIdAutor());
+            stat.setInt(4, noticia.getCategoria());
+            stat.setInt(5, noticia.getIdAutor());
 
             if (noticia.getDataPublicacao() != null) {
-                stat.setDate(7, Date.valueOf(noticia.getDataPublicacao()));
+                stat.setDate(6, Date.valueOf(noticia.getDataPublicacao()));
             } else {
-                stat.setDate(7, null);
+                stat.setDate(6, null);
             }
 
-            stat.setInt(8, noticia.getSituacao().getCodigo());
-            stat.setInt(9, noticia.getDestaque());
-            stat.setInt(10, noticia.getId());
+            stat.setInt(7, noticia.getSituacao() != null ? noticia.getSituacao().getCodigo() : 0);
+            stat.setInt(8, noticia.getId());
 
             stat.execute();
         } catch (SQLException ex) {
@@ -138,7 +127,7 @@ public class NoticiaDAO {
     }
 
     public void excluir(int id) {
-        String sql = "DELETE FROM noticias WHERE id = ?";
+        String sql = "DELETE FROM NOTICIA WHERE id_noticia = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setInt(1, id);
             stat.execute();

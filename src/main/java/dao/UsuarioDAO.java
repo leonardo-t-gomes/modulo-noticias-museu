@@ -7,7 +7,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,8 +19,8 @@ public class UsuarioDAO {
         this.conn = this.conexao.getConexao();
     }
 
-   public List<Usuario> getUsuarioNome(String nome) {
-        String sql = "SELECT * FROM usuarios WHERE nome LIKE ?";
+    public List<Usuario> getUsuarioNome(String nome) {
+        String sql = "SELECT * FROM USUARIO WHERE nome LIKE ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, "%" + nome + "%");
             try (ResultSet rs = stmt.executeQuery()) {
@@ -29,11 +28,11 @@ public class UsuarioDAO {
 
                 while (rs.next()) {
                     Usuario u = new Usuario(
-                            rs.getInt("id"),
+                            rs.getInt("id_usuario"),
                             rs.getString("nome"),
                             rs.getString("email"),
                             rs.getString("senha"),
-                            PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfilAcesso")),
+                            PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
                             rs.getInt("ativo")
                     );
                     listaUsuario.add(u);
@@ -47,18 +46,18 @@ public class UsuarioDAO {
     }
 
     public List<Usuario> getUsuario() {
-        String sql = "SELECT * FROM usuarios";
+        String sql = "SELECT * FROM USUARIO";
         try (PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
             List<Usuario> listaUsuario = new ArrayList<>();
 
             while (rs.next()) {
                 Usuario u = new Usuario(
-                        rs.getInt("id"),
+                        rs.getInt("id_usuario"),
                         rs.getString("nome"),
                         rs.getString("email"),
                         rs.getString("senha"),
-                        PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfilAcesso")),
+                        PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
                         rs.getInt("ativo")
                 );
                 listaUsuario.add(u);
@@ -71,7 +70,7 @@ public class UsuarioDAO {
     }
 
     public void inserir(Usuario usuario) {
-        String sql = "INSERT INTO usuarios(nome,email,senha,perfilAcesso,ativo) VALUES (?,?,?,?,?);";
+        String sql = "INSERT INTO USUARIO(nome, email, senha, perfil_acesso, ativo) VALUES (?,?,?,?,?)";
         try (PreparedStatement stmt = this.conn.prepareStatement(sql)) {
             stmt.setString(1, usuario.getNome());
             stmt.setString(2, usuario.getEmail());
@@ -86,7 +85,7 @@ public class UsuarioDAO {
     }
 
     public void editar(Usuario usuario) {
-        String sql = "UPDATE usuario SET nome = ?, email = ?, senha = ?, perfilAcesso = ?, ativo = ? WHERE id = ?";
+        String sql = "UPDATE USUARIO SET nome = ?, email = ?, senha = ?, perfil_acesso = ?, ativo = ? WHERE id_usuario = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setString(1, usuario.getNome());
             stat.setString(2, usuario.getEmail());
@@ -102,7 +101,7 @@ public class UsuarioDAO {
     }
 
     public void excluir(int id) {
-        String sql = "DELETE FROM usuarios WHERE id = ?";
+        String sql = "DELETE FROM USUARIO WHERE id_usuario = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setInt(1, id);
             stat.execute();

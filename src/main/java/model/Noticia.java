@@ -4,17 +4,22 @@ import java.time.LocalDate;
 
 public class Noticia {
     private int id;
-    private String titulo; // varchar(255)
-    private String resumo; // text ou varchar(255)
-    private String texto; // text
-    private String imagemCapa; // varchar(255)
-    private int categoria; // ENUM - 1= x , 2= y , 3=z etc
-    private int idAutor; // link com uma tabela de autores quem sabe?
-    private LocalDate dataPublicacao; // ver ainda esse local date ai, DATE
-    private SituacaoEnum situacao; // ENUM - 1=rascunho , 2=publicada , 3= arquivada
-    private int destaque; // tipo um boolean 1 = destaque , 0 = não destaque
+    private String titulo;
+    private String resumo;
+    private String texto;
+    private String imagemCapa; // Vem/vai da tabela Arquivos (coluna arquivo), se mantido no model
+    private int categoria;
+    private int idAutor; // Mapeia para id_usuario na tabela NOTICIA
+    private LocalDate dataPublicacao; // Mapeia para data_publicacao na tabela NOTICIA
+    private SituacaoEnum situacao;
+    private int destaque; // Vem/vai da tabela Arquivos (coluna destaque), se mantido no model
 
-    public Noticia(int id,String titulo, String resumo, String texto, String imagemCapa, int categoria, int idAutor,LocalDate dataPublicacao, SituacaoEnum situacao, int destaque) {
+    public Noticia() {
+    }
+
+    public Noticia(int id, String titulo, String resumo, String texto, String imagemCapa,
+                   int categoria, int idAutor, LocalDate dataPublicacao,
+                   SituacaoEnum situacao, int destaque) {
         this.id = id;
         this.titulo = titulo;
         this.resumo = resumo;
@@ -25,6 +30,28 @@ public class Noticia {
         this.dataPublicacao = dataPublicacao;
         this.situacao = situacao;
         this.destaque = destaque;
+    }
+
+    public Noticia(String titulo, String resumo, String texto, String imagemCapa,
+                   int categoria, int idAutor, LocalDate dataPublicacao,
+                   SituacaoEnum situacao, int destaque) {
+        this.titulo = titulo;
+        this.resumo = resumo;
+        this.texto = texto;
+        this.imagemCapa = imagemCapa;
+        this.categoria = categoria;
+        this.idAutor = idAutor;
+        this.dataPublicacao = dataPublicacao;
+        this.situacao = situacao;
+        this.destaque = destaque;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getTitulo() {
@@ -97,13 +124,5 @@ public class Noticia {
 
     public void setDestaque(int destaque) {
         this.destaque = destaque;
-    }
-
-    public int getId() {
-        return id;
-    }
-
-    public void setId(int id) {
-        this.id = id;
     }
 }
