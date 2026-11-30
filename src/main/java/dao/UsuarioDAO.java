@@ -109,4 +109,27 @@ public class UsuarioDAO {
             System.out.println("Erro ao excluir usuario: " + ex.getMessage());
         }
     }
+
+    public Usuario autenticar(String email, String senha) {
+        String sql = "SELECT * FROM USUARIO WHERE email = ? AND senha = ? AND ativo = 1";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, email);
+            stmt.setString(2, senha);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return new Usuario(
+                            rs.getInt("id_usuario"),
+                            rs.getString("nome"),
+                            rs.getString("email"),
+                            rs.getString("senha"),
+                            PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
+                            rs.getInt("ativo")
+                    );
+                }
+            }
+        } catch (SQLException ex) {
+            System.out.println("Erro ao autenticar usuario: " + ex.getMessage());
+        }
+        return null;
+    }
 }

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="620.0" prefWidth="980.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="br.com.museutrezedemaio.modulonoticiasmuseu.FeedController">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #1f2937;">
+            <padding>
+                <Insets top="12.0" right="16.0" bottom="12.0" left="16.0" />
+            </padding>
+            <Label text="Feed de Notícias - Museu Treze de Maio"
+                   style="-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;" />
+            <Region HBox.hgrow="ALWAYS" />
+            <TextField fx:id="txtBusca" promptText="Buscar por título..." prefWidth="240.0" onAction="#buscarNoticias" />
+            <Button text="Buscar" onAction="#buscarNoticias" />
+            <Button text="Limpar" onAction="#limparBusca" />
+            <Button fx:id="btnNovaNoticia" text="Nova Notícia" onAction="#abrirNovaNoticia" />
+            <Button fx:id="btnLogin" text="Login" onAction="#abrirLogin" />
+        </HBox>
+    </top>
+
+    <center>
+        <HBox spacing="14.0" BorderPane.alignment="CENTER">
+            <padding>
+                <Insets top="14.0" right="14.0" bottom="14.0" left="14.0" />
+            </padding>
+
+            <VBox spacing="8.0" prefWidth="360.0">
+                <Label text="Notícias" style="-fx-font-weight: bold; -fx-font-size: 14px;" />
+                <ListView fx:id="listNoticias" VBox.vgrow="ALWAYS" />
+                <Label fx:id="lblStatus" text="Carregando..." style="-fx-text-fill: #4b5563;" />
+            </VBox>
+
+            <ScrollPane fitToWidth="true" HBox.hgrow="ALWAYS">
+                <VBox fx:id="painelDetalhe" spacing="10.0">
+                    <padding>
+                        <Insets top="12.0" right="14.0" bottom="12.0" left="14.0" />
+                    </padding>
+                    <Label fx:id="lblTituloDetalhe" text="Selecione uma notícia"
+                           wrapText="true" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+                    <Label fx:id="lblMetaDetalhe" text="" style="-fx-text-fill: #4b5563;" />
+                    <Label fx:id="lblResumoDetalhe" text="" wrapText="true"
+                           style="-fx-font-style: italic; -fx-font-size: 14px;" />
+                    <TextArea fx:id="txtTextoDetalhe" editable="false" wrapText="true"
+                              prefHeight="360.0" VBox.vgrow="ALWAYS" />
+                </VBox>
+            </ScrollPane>
+        </HBox>
+    </center>
+</BorderPane>
