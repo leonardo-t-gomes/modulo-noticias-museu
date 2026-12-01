@@ -135,4 +135,47 @@ public class NoticiaDAO {
             System.out.println("Erro ao excluir noticia: " + ex.getMessage());
         }
     }
+
+    public int inserirRetornandoId(Noticia noticia) {
+        String sql = "INSERT INTO NOTICIA (titulo, resumo, texto, categoria, id_usuario, data_publicacao, situacao) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement stmt = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            stmt.setString(1, noticia.getTitulo());
+            stmt.setString(2, noticia.getResumo());
+            stmt.setString(3, noticia.getTexto());
+            if (noticia.getCategoria() > 0) {
+                stmt.setInt(4, noticia.getCategoria());
+            } else {
+                stmt.setNull(4, java.sql.Types.INTEGER);
+            }
+            stmt.setInt(5, noticia.getIdAutor());
+            if (noticia.getDataPublicacao() != null) {
+                stmt.setTimestamp(6, java.sql.Timestamp.valueOf(noticia.getDataPublicacao().atStartOfDay()));
+            } else {
+                stmt.setNull(6, java.sql.Types.TIMESTAMP);
+            }
+            stmt.setInt(7, noticia.getSituacao().getCodigo());
+
+            stmt.executeUpdate();
+            try (java.sql.ResultSet keys = stmt.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getInt(1);
+                }
+            }
+        } catch (SQLException ex) {
+            System.out.println("Erro ao inserir noticia: " + ex.getMessage());
+        }
+        return -1;
+    }
+
+    public void inserirArquivo(int idNoticia, String caminhoArquivo, int destaque) {
+        String sql = "INSERT INTO Arquivos (id_noticia, arquivo, destaque) VALUES (?, ?, ?)";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, idNoticia);
+            stmt.setString(2, caminhoArquivo);
+            stmt.setInt(3, destaque);
+            stmt.executeUpdate();
+        } catch (SQLException ex) {
+            System.out.println("Erro ao salvar arquivo da noticia: " + ex.getMessage());
+        }
+    }
 }

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="440.0" prefWidth="520.0" spacing="12.0"
+      xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.museutrezedemaio.modulonoticiasmuseu.PerfilController">
+
+    <padding>
+        <Insets top="20.0" right="24.0" bottom="20.0" left="24.0" />
+    </padding>
+
+    <Label text="Meus Dados" style="-fx-font-size: 18px; -fx-font-weight: bold;" />
+
+    <VBox spacing="4.0">
+        <Label text="Nome*:" />
+        <TextField fx:id="txtNome" />
+    </VBox>
+
+    <VBox spacing="4.0">
+        <Label text="E-mail*:" />
+        <TextField fx:id="txtEmail" />
+    </VBox>
+
+    <VBox spacing="4.0">
+        <Label text="Nova Senha (deixe em branco para manter a atual):" />
+        <PasswordField fx:id="txtNovaSenha" promptText="Mínimo 6 caracteres" />
+    </VBox>
+
+    <VBox spacing="4.0">
+        <Label text="Confirmar Nova Senha:" />
+        <PasswordField fx:id="txtConfirmarSenha" />
+    </VBox>
+
+    <Label fx:id="lblMensagem" text="" wrapText="true" style="-fx-text-fill: #dc2626; -fx-font-weight: bold;" />
+
+    <HBox alignment="CENTER_RIGHT" spacing="10.0">
+        <Button text="Voltar" onAction="#voltarFeed" />
+        <Button text="Salvar Alterações" onAction="#salvarPerfil"
+                style="-fx-background-color: #1f2937; -fx-text-fill: white; -fx-font-weight: bold;" />
+    </HBox>
+</VBox>

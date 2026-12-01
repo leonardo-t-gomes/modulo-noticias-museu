@@ -6,12 +6,12 @@ public class Usuario {
     private String email;
     private String senha;
     private PerfilAcessoEnum perfilAcesso;
-    private int ativo; // 0 = Não, 1 = Sim
+    private boolean ativo;
 
     public Usuario() {
     }
 
-    public Usuario(int id, String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, int ativo) {
+    public Usuario(int id, String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, boolean ativo) {
         this.id = id;
         this.nome = nome;
         this.email = email;
@@ -20,7 +20,7 @@ public class Usuario {
         this.ativo = ativo;
     }
 
-    public Usuario(String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, int ativo) {
+    public Usuario(String nome, String email, String senha, PerfilAcessoEnum perfilAcesso, boolean ativo) {
         this.nome = nome;
         this.email = email;
         this.senha = senha;
@@ -68,11 +68,11 @@ public class Usuario {
         this.perfilAcesso = perfilAcesso;
     }
 
-    public int getAtivo() {
+    public boolean isAtivo() {
         return ativo;
     }
 
-    public void setAtivo(int ativo) {
+    public void setAtivo(boolean ativo) {
         this.ativo = ativo;
     }
 }

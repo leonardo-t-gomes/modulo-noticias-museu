@@ -1,135 +1,127 @@
 package dao;
 
 import database.Conexao;
-import model.PerfilAcessoEnum;
-import model.Usuario;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import model.PerfilAcessoEnum;
+import model.Usuario;
+import util.SenhaUtil;
 
 public class UsuarioDAO {
-    private Conexao conexao;
-    private Connection conn;
+
+    private final Connection conn;
 
     public UsuarioDAO() {
-        this.conexao = new Conexao();
-        this.conn = this.conexao.getConexao();
+        this.conn = new Conexao().getConexao();
     }
 
-    public List<Usuario> getUsuarioNome(String nome) {
-        String sql = "SELECT * FROM USUARIO WHERE nome LIKE ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setString(1, "%" + nome + "%");
-            try (ResultSet rs = stmt.executeQuery()) {
-                List<Usuario> listaUsuario = new ArrayList<>();
-
-                while (rs.next()) {
-                    Usuario u = new Usuario(
-                            rs.getInt("id_usuario"),
-                            rs.getString("nome"),
-                            rs.getString("email"),
-                            rs.getString("senha"),
-                            PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
-                            rs.getInt("ativo")
-                    );
-                    listaUsuario.add(u);
-                }
-                return listaUsuario;
-            }
-        } catch (SQLException ex) {
-            System.out.println("Erro ao consultar Usuarios por nome: " + ex.getMessage());
-            return null;
-        }
-    }
-
-    public List<Usuario> getUsuario() {
-        String sql = "SELECT * FROM USUARIO";
-        try (PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            List<Usuario> listaUsuario = new ArrayList<>();
-
-            while (rs.next()) {
-                Usuario u = new Usuario(
-                        rs.getInt("id_usuario"),
-                        rs.getString("nome"),
-                        rs.getString("email"),
-                        rs.getString("senha"),
-                        PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
-                        rs.getInt("ativo")
-                );
-                listaUsuario.add(u);
-            }
-            return listaUsuario;
-        } catch (SQLException ex) {
-            System.out.println("Erro ao consultar todos os Usuarios: " + ex.getMessage());
-            return null;
-        }
-    }
-
-    public void inserir(Usuario usuario) {
-        String sql = "INSERT INTO USUARIO(nome, email, senha, perfil_acesso, ativo) VALUES (?,?,?,?,?)";
-        try (PreparedStatement stmt = this.conn.prepareStatement(sql)) {
-            stmt.setString(1, usuario.getNome());
-            stmt.setString(2, usuario.getEmail());
-            stmt.setString(3, usuario.getSenha());
-            stmt.setInt(4, usuario.getPerfilAcesso().getCodigo());
-            stmt.setInt(5, usuario.getAtivo());
-
-            stmt.execute();
-        } catch (SQLException ex) {
-            System.out.println("Erro ao inserir usuario: " + ex.getMessage());
-        }
-    }
-
-    public void editar(Usuario usuario) {
-        String sql = "UPDATE USUARIO SET nome = ?, email = ?, senha = ?, perfil_acesso = ?, ativo = ? WHERE id_usuario = ?";
-        try (PreparedStatement stat = conn.prepareStatement(sql)) {
-            stat.setString(1, usuario.getNome());
-            stat.setString(2, usuario.getEmail());
-            stat.setString(3, usuario.getSenha());
-            stat.setInt(4, usuario.getPerfilAcesso().getCodigo());
-            stat.setInt(5, usuario.getAtivo());
-            stat.setInt(6, usuario.getId());
-
-            stat.execute();
-        } catch (SQLException ex) {
-            System.out.println("Erro ao atualizar usuario: " + ex.getMessage());
-        }
-    }
-
-    public void excluir(int id) {
-        String sql = "DELETE FROM USUARIO WHERE id_usuario = ?";
-        try (PreparedStatement stat = conn.prepareStatement(sql)) {
-            stat.setInt(1, id);
-            stat.execute();
-        } catch (SQLException ex) {
-            System.out.println("Erro ao excluir usuario: " + ex.getMessage());
-        }
-    }
-
-    public Usuario autenticar(String email, String senha) {
-        String sql = "SELECT * FROM USUARIO WHERE email = ? AND senha = ? AND ativo = 1";
+    public Usuario autenticar(String email, String senhaDigitada) {
+        String sql = "SELECT id_usuario, nome, email, senha, perfil_acesso, ativo FROM USUARIO WHERE email = ? AND ativo = 1";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, email);
-            stmt.setString(2, senha);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return new Usuario(
-                            rs.getInt("id_usuario"),
-                            rs.getString("nome"),
-                            rs.getString("email"),
-                            rs.getString("senha"),
-                            PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")),
-                            rs.getInt("ativo")
-                    );
+                    String hashBanco = rs.getString("senha");
+                    if (SenhaUtil.verificarSenha(senhaDigitada, hashBanco)) {
+                        return mapearUsuario(rs);
+                    }
                 }
             }
-        } catch (SQLException ex) {
-            System.out.println("Erro ao autenticar usuario: " + ex.getMessage());
+        } catch (SQLException e) {
+            System.out.println("Erro ao autenticar usuario: " + e.getMessage());
         }
         return null;
+    }
+
+    public boolean emailJaExiste(String email, int idIgnorar) {
+        String sql = "SELECT COUNT(*) FROM USUARIO WHERE email = ? AND id_usuario <> ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, email);
+            stmt.setInt(2, idIgnorar);
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao verificar e-mail: " + e.getMessage());
+        }
+        return false;
+    }
+
+    public boolean inserir(Usuario usuario, String senhaPura) {
+        String sql = "INSERT INTO USUARIO (nome, email, senha, perfil_acesso, ativo) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, usuario.getNome());
+            stmt.setString(2, usuario.getEmail());
+            stmt.setString(3, SenhaUtil.gerarHash(senhaPura));
+            stmt.setInt(4, usuario.getPerfilAcesso().getCodigo());
+            stmt.setBoolean(5, usuario.isAtivo());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Erro ao inserir usuario: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public List<Usuario> listarTodos() {
+        List<Usuario> lista = new ArrayList<>();
+        String sql = "SELECT id_usuario, nome, email, perfil_acesso, ativo FROM USUARIO ORDER BY nome";
+        try (PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                lista.add(mapearUsuario(rs));
+            }
+        } catch (SQLException e) {
+            System.out.println("Erro ao listar usuarios: " + e.getMessage());
+        }
+        return lista;
+    }
+
+    public boolean alterarStatusAtivo(int idUsuario, boolean ativo) {
+        String sql = "UPDATE USUARIO SET ativo = ? WHERE id_usuario = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setBoolean(1, ativo);
+            stmt.setInt(2, idUsuario);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Erro ao alterar status do usuario: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean atualizarProprioPerfil(int idUsuario, String nome, String email, String novaSenhaPura) {
+        boolean alteraSenha = novaSenhaPura != null && !novaSenhaPura.isBlank();
+        String sql = alteraSenha
+                ? "UPDATE USUARIO SET nome = ?, email = ?, senha = ? WHERE id_usuario = ?"
+                : "UPDATE USUARIO SET nome = ?, email = ? WHERE id_usuario = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, nome);
+            stmt.setString(2, email);
+            if (alteraSenha) {
+                stmt.setString(3, SenhaUtil.gerarHash(novaSenhaPura));
+                stmt.setInt(4, idUsuario);
+            } else {
+                stmt.setInt(3, idUsuario);
+            }
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Erro ao atualizar perfil: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private Usuario mapearUsuario(ResultSet rs) throws SQLException {
+        Usuario u = new Usuario();
+        u.setId(rs.getInt("id_usuario"));
+        u.setNome(rs.getString("nome"));
+        u.setEmail(rs.getString("email"));
+        u.setPerfilAcesso(PerfilAcessoEnum.buscarEtiqueta(rs.getInt("perfil_acesso")));
+        u.setAtivo(rs.getBoolean("ativo"));
+        return u;
     }
 }

@@ -2,15 +2,18 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="640.0" prefWidth="820.0" spacing="10.0"
+<VBox prefHeight="760.0" prefWidth="840.0" spacing="10.0"
       xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="br.com.museutrezedemaio.modulonoticiasmuseu.FormNoticiaController">
@@ -23,18 +26,26 @@
            style="-fx-font-size: 18px; -fx-font-weight: bold;" />
 
     <VBox spacing="4.0">
-        <Label text="Título*:" />
+        <HBox>
+            <Label text="Título*:" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblContadorTitulo" text="0 / 255" style="-fx-text-fill: #4b5563;" />
+        </HBox>
         <TextField fx:id="txtTitulo" promptText="Título da notícia" />
     </VBox>
 
     <VBox spacing="4.0">
-        <Label text="Resumo*:" />
+        <HBox>
+            <Label text="Resumo*:" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblContadorResumo" text="0 / 255" style="-fx-text-fill: #4b5563;" />
+        </HBox>
         <TextField fx:id="txtResumo" promptText="Resumo curto da notícia" />
     </VBox>
 
     <HBox spacing="14.0">
         <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-            <Label text="Categoria (ID)*:" />
+            <Label text="Categoria (ID):" />
             <TextField fx:id="txtCategoria" promptText="Ex.: 1" />
         </VBox>
 
@@ -49,8 +60,23 @@
         </VBox>
     </HBox>
 
+    <VBox spacing="6.0">
+        <Label text="Imagem (opcional):" />
+        <HBox spacing="10.0" alignment="CENTER_LEFT">
+            <TextField fx:id="txtCaminhoImagem" promptText="Nenhuma imagem selecionada"
+                       editable="false" HBox.hgrow="ALWAYS" />
+            <Button text="Escolher Imagem..." onAction="#escolherImagem" />
+        </HBox>
+        <CheckBox fx:id="chkDestaque" text="Definir como imagem de destaque (capa)" selected="true" />
+        <ImageView fx:id="imgPreview" fitHeight="110.0" fitWidth="180.0" preserveRatio="true" />
+    </VBox>
+
     <VBox spacing="4.0" VBox.vgrow="ALWAYS">
-        <Label text="Texto completo*:" />
+        <HBox>
+            <Label text="Texto completo*:" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblContadorTexto" text="0 / 65000" style="-fx-text-fill: #4b5563;" />
+        </HBox>
         <TextArea fx:id="txtTexto" promptText="Escreva o conteúdo da notícia..." wrapText="true" VBox.vgrow="ALWAYS" />
     </VBox>
 

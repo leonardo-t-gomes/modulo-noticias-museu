@@ -20,23 +20,23 @@ public class LoginController {
     private UsuarioDAO usuarioDAO;
 
     @FXML
-    public void inicialize(){
+    public void initialize() {
         this.usuarioDAO = new UsuarioDAO();
     }
 
     @FXML
-    public void fazerLogin(){
+    public void fazerLogin() {
         String email = txtEmail.getText() != null ? txtEmail.getText().trim() : "";
         String senha = txtSenha.getText() != null ? txtSenha.getText() : "";
 
-        if (email.isEmpty() || senha.isEmpty()){
-            lblMensagem.setText("Preenche o e-mail e a senha");
+        if (email.isEmpty() || senha.isEmpty()) {
+            lblMensagem.setText("Preencha o e-mail e a senha.");
             return;
         }
 
-        Usuario usuario = usuarioDAO.autenticar(email,senha);
+        Usuario usuario = usuarioDAO.autenticar(email, senha);
 
-        if (usuario == null){
+        if (usuario == null) {
             lblMensagem.setText("E-mail ou senha inválidos, ou usuário inativo.");
             return;
         }
@@ -45,7 +45,7 @@ public class LoginController {
     }
 
     @FXML
-    public void voltarFeed(){
+    public void voltarFeed() {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("FeedView.fxml"));
             Scene scene = new Scene(loader.load());
