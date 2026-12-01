@@ -29,8 +29,14 @@ public final class SenhaUtil {
     }
 
     public static boolean verificarSenha(String senhaDigitada, String hashArmazenado) {
-        if (senhaDigitada == null || hashArmazenado == null || !hashArmazenado.contains(":")) {
+        if (senhaDigitada == null || hashArmazenado == null || hashArmazenado.isEmpty()) {
             return false;
+        }
+        if (!hashArmazenado.contains(":")) {
+            return MessageDigest.isEqual(
+                    senhaDigitada.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    hashArmazenado.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+            );
         }
         try {
             String[] partes = hashArmazenado.split(":", 2);

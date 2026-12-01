@@ -8,6 +8,9 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,11 +45,12 @@ public class NoticiaDAO {
 
     public List<Noticia> getNoticiaTitulo(String titulo) {
         String sql = "SELECT n.*, a.arquivo AS imagemCapa, COALESCE(a.destaque, 0) AS destaque " +
-                     "FROM NOTICIA n " +
-                     "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1 " +
-                     "WHERE n.titulo LIKE ?";
+                "FROM NOTICIA n " +
+                "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1 " +
+                "WHERE n.titulo LIKE ? AND n.situacao = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, "%" + titulo + "%");
+            stmt.setInt(2, SituacaoEnum.PUBLICADO.getCodigo());
             try (ResultSet rs = stmt.executeQuery()) {
                 List<Noticia> listaNoticia = new ArrayList<>();
 
@@ -57,25 +61,28 @@ public class NoticiaDAO {
             }
         } catch (SQLException ex) {
             System.out.println("Erro ao consultar Noticias por titulo: " + ex.getMessage());
-            return null;
+            return List.of();
         }
     }
 
     public List<Noticia> getNoticia() {
         String sql = "SELECT n.*, a.arquivo AS imagemCapa, COALESCE(a.destaque, 0) AS destaque " +
-                     "FROM NOTICIA n " +
-                     "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1";
-        try (PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
-            List<Noticia> listaNoticia = new ArrayList<>();
+                "FROM NOTICIA n " +
+                "LEFT JOIN Arquivos a ON a.id_noticia = n.id_noticia AND a.destaque = 1 " +
+                "WHERE n.situacao = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, SituacaoEnum.PUBLICADO.getCodigo());
+            try (ResultSet rs = stmt.executeQuery()) {
+                List<Noticia> listaNoticia = new ArrayList<>();
 
-            while (rs.next()) {
-                listaNoticia.add(mapearNoticia(rs));
+                while (rs.next()) {
+                    listaNoticia.add(mapearNoticia(rs));
+                }
+                return listaNoticia;
             }
-            return listaNoticia;
         } catch (SQLException ex) {
             System.out.println("Erro ao consultar todas as Noticias: " + ex.getMessage());
-            return null;
+            return List.of();
         }
     }
 
@@ -138,25 +145,25 @@ public class NoticiaDAO {
 
     public int inserirRetornandoId(Noticia noticia) {
         String sql = "INSERT INTO NOTICIA (titulo, resumo, texto, categoria, id_usuario, data_publicacao, situacao) VALUES (?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement stmt = conn.prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, noticia.getTitulo());
             stmt.setString(2, noticia.getResumo());
             stmt.setString(3, noticia.getTexto());
             if (noticia.getCategoria() > 0) {
                 stmt.setInt(4, noticia.getCategoria());
             } else {
-                stmt.setNull(4, java.sql.Types.INTEGER);
+                stmt.setNull(4, Types.INTEGER);
             }
             stmt.setInt(5, noticia.getIdAutor());
             if (noticia.getDataPublicacao() != null) {
-                stmt.setTimestamp(6, java.sql.Timestamp.valueOf(noticia.getDataPublicacao().atStartOfDay()));
+                stmt.setTimestamp(6, Timestamp.valueOf(noticia.getDataPublicacao().atStartOfDay()));
             } else {
-                stmt.setNull(6, java.sql.Types.TIMESTAMP);
+                stmt.setNull(6, Types.TIMESTAMP);
             }
             stmt.setInt(7, noticia.getSituacao().getCodigo());
 
             stmt.executeUpdate();
-            try (java.sql.ResultSet keys = stmt.getGeneratedKeys()) {
+            try (ResultSet keys = stmt.getGeneratedKeys()) {
                 if (keys.next()) {
                     return keys.getInt(1);
                 }

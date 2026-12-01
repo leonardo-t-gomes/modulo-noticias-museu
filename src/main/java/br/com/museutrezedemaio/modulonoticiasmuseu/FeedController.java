@@ -14,6 +14,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import model.Noticia;
 import model.PerfilAcessoEnum;
+import model.SituacaoEnum;
 
 public class FeedController {
 
@@ -91,10 +92,19 @@ public class FeedController {
         }
     }
 
+    private List<Noticia> filtrarApenasPublicadas(List<Noticia> lista) {
+        if (lista == null) {
+            return List.of();
+        }
+        return lista.stream()
+                .filter(n -> n != null && n.getSituacao() == SituacaoEnum.PUBLICADO)
+                .toList();
+    }
+
     private void carregarTodasNoticias() {
-        List<Noticia> lista = noticiaDAO.getNoticia();
-        noticiasObs.setAll(lista);
-        if (!lista.isEmpty()) {
+        List<Noticia> publicadas = filtrarApenasPublicadas(noticiaDAO.getNoticia());
+        noticiasObs.setAll(publicadas);
+        if (!publicadas.isEmpty()) {
             listNoticias.getSelectionModel().selectFirst();
         } else {
             mostrarDetalhes(null);
@@ -108,7 +118,7 @@ public class FeedController {
             carregarTodasNoticias();
             return;
         }
-        List<Noticia> filtradas = noticiaDAO.getNoticiaTitulo(termo);
+        List<Noticia> filtradas = filtrarApenasPublicadas(noticiaDAO.getNoticiaTitulo(termo));
         noticiasObs.setAll(filtradas);
         if (!filtradas.isEmpty()) {
             listNoticias.getSelectionModel().selectFirst();
