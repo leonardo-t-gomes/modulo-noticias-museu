@@ -1,11 +1,14 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package controller;
 
+import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import dao.UsuarioDAO;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import model.Usuario;
+import util.LimitesCampo;
 
 public class PerfilController {
 

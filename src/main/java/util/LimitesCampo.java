@@ -1,4 +1,4 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package util;
 
 import javafx.scene.control.Label;
 import javafx.scene.control.TextFormatter;

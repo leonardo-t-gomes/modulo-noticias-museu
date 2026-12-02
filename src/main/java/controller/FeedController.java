@@ -1,8 +1,11 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package controller;
 
 import dao.NoticiaDAO;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;

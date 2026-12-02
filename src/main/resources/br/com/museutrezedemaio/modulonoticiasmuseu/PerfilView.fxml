@@ -11,7 +11,7 @@
 <VBox prefHeight="440.0" prefWidth="520.0" spacing="12.0"
       xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="br.com.museutrezedemaio.modulonoticiasmuseu.PerfilController">
+      fx:controller="controller.PerfilController">
 
     <padding>
         <Insets top="20.0" right="24.0" bottom="20.0" left="24.0" />

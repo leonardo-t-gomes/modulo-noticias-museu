@@ -1,4 +1,4 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package controller;
 
 import dao.UsuarioDAO;
 import javafx.fxml.FXML;
@@ -11,6 +11,8 @@ import javafx.stage.Stage;
 import model.Usuario;
 
 import java.io.IOException;
+
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 
 public class LoginController {
     @FXML private TextField txtEmail;

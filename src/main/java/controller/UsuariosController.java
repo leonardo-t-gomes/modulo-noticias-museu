@@ -1,5 +1,7 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package controller;
 
+import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import dao.UsuarioDAO;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -12,6 +14,7 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import model.PerfilAcessoEnum;
 import model.Usuario;
+import util.LimitesCampo;
 
 public class UsuariosController {
 

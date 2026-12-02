@@ -1,4 +1,4 @@
-package br.com.museutrezedemaio.modulonoticiasmuseu;
+package controller;
 
 import dao.NoticiaDAO;
 import java.io.File;
@@ -9,6 +9,9 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.UUID;
+
+import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
@@ -26,6 +29,7 @@ import javafx.stage.Stage;
 import model.Noticia;
 import model.PerfilAcessoEnum;
 import model.SituacaoEnum;
+import util.LimitesCampo;
 
 public class FormNoticiaController {
 
