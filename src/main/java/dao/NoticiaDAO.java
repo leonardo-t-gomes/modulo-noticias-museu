@@ -94,19 +94,19 @@ public class NoticiaDAO {
             stmt.setInt(6, noticia.getIdAutor());
 
             if (noticia.getDataPublicacao() != null) {
-                stmt.setDate(7, Date.valueOf(noticia.getDataPublicacao()));
+                stmt.setTimestamp(7, Timestamp.valueOf(noticia.getDataPublicacao().atStartOfDay()));
             } else {
-                stmt.setDate(7, null);
+                stmt.setNull(7, Types.TIMESTAMP);
             }
 
             stmt.setInt(8, noticia.getSituacao() != null ? noticia.getSituacao().getCodigo() : 0);
-            stmt.execute();
+            stmt.executeUpdate();
         } catch (SQLException ex) {
             System.out.println("Erro ao inserir noticia: " + ex.getMessage());
         }
     }
 
-    public void editar(Noticia noticia) {
+    public void atualizar(Noticia noticia) {
         String sql = "UPDATE NOTICIA SET titulo = ?, resumo = ?, texto = ?, imagem_capa = ?, categoria = ?, id_usuario = ?, data_publicacao = ?, situacao = ? WHERE id_noticia = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setString(1, noticia.getTitulo());
@@ -122,14 +122,14 @@ public class NoticiaDAO {
             stat.setInt(6, noticia.getIdAutor());
 
             if (noticia.getDataPublicacao() != null) {
-                stat.setDate(7, Date.valueOf(noticia.getDataPublicacao()));
+                stat.setTimestamp(7, Timestamp.valueOf(noticia.getDataPublicacao().atStartOfDay()));
             } else {
-                stat.setDate(7, null);
+                stat.setNull(7, Types.TIMESTAMP);
             }
 
             stat.setInt(8, noticia.getSituacao() != null ? noticia.getSituacao().getCodigo() : 0);
             stat.setInt(9, noticia.getId());
-            stat.execute();
+            stat.executeUpdate();
         } catch (SQLException ex) {
             System.out.println("Erro ao atualizar noticia: " + ex.getMessage());
         }
@@ -139,7 +139,7 @@ public class NoticiaDAO {
         String sql = "DELETE FROM NOTICIA WHERE id_noticia = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             stat.setInt(1, id);
-            stat.execute();
+            stat.executeUpdate();
         } catch (SQLException ex) {
             System.out.println("Erro ao excluir noticia: " + ex.getMessage());
         }
@@ -167,7 +167,7 @@ public class NoticiaDAO {
                 stmt.setNull(7, Types.TIMESTAMP);
             }
 
-            stmt.setInt(8, noticia.getSituacao().getCodigo());
+            stmt.setInt(8, noticia.getSituacao() != null ? noticia.getSituacao().getCodigo() : 0);
 
             stmt.executeUpdate();
             try (ResultSet keys = stmt.getGeneratedKeys()) {

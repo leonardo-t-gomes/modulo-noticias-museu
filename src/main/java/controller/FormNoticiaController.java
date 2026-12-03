@@ -113,7 +113,6 @@ public class FormNoticiaController {
                 imgPreview.setImage(new Image(uri));
             }
         } catch (Exception ignored) {
-            // Mantém preview vazio caso o arquivo não exista no disco
         }
     }
 
@@ -226,7 +225,7 @@ public class FormNoticiaController {
             noticiaEmEdicao.setDataPublicacao(dataPublicacao);
             noticiaEmEdicao.setSituacao(situacao);
 
-            noticiaDAO.editar(noticiaEmEdicao);
+            noticiaDAO.atualizar(noticiaEmEdicao);
         } else {
             Noticia novaNoticia = new Noticia(
                     titulo,
