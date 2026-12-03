@@ -7,12 +7,12 @@ public class Noticia {
     private String titulo;
     private String resumo;
     private String texto;
-    private String imagemCapa; // Vem/vai da tabela Arquivos (coluna arquivo), se mantido no model
-    private int categoria;
+    private String imagemCapa; // Mapeia para imagem_capa na tabela NOTICIA
+    private int categoria; // Código numérico de CategoriaEnum
     private int idAutor; // Mapeia para id_usuario na tabela NOTICIA
     private LocalDate dataPublicacao; // Mapeia para data_publicacao na tabela NOTICIA
     private SituacaoEnum situacao;
-    private int destaque; // Vem/vai da tabela Arquivos (coluna destaque), se mantido no model
+    private int destaque;
 
     public Noticia() {
     }
@@ -92,6 +92,10 @@ public class Noticia {
 
     public void setCategoria(int categoria) {
         this.categoria = categoria;
+    }
+
+    public CategoriaEnum getCategoriaEnum() {
+        return CategoriaEnum.buscarPorCodigo(this.categoria);
     }
 
     public int getIdAutor() {

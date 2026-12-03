@@ -8,6 +8,7 @@
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -54,6 +55,9 @@
             <Label fx:id="lblMetaDetalhe" text=""
                    style="-fx-text-fill: #555555; -fx-font-size: 12px;" />
             <Separator />
+            <ImageView fx:id="imgCapaDetalhe" fitHeight="200.0" fitWidth="540.0"
+                       pickOnBounds="true" preserveRatio="true"
+                       visible="false" managed="false" />
             <Label fx:id="lblResumoDetalhe" text=""
                    wrapText="true" style="-fx-font-weight: bold; -fx-font-size: 13px;" />
             <TextArea fx:id="txtTextoDetalhe" editable="false" wrapText="true" VBox.vgrow="ALWAYS" />

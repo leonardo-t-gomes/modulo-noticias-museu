@@ -1,6 +1,9 @@
 package controller;
 
 import dao.NoticiaDAO;
+import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -15,6 +18,8 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import model.Noticia;
 import model.PerfilAcessoEnum;
 import model.SituacaoEnum;
@@ -30,6 +35,7 @@ public class FeedController {
     @FXML private Label lblTituloDetalhe;
     @FXML private Label lblMetaDetalhe;
     @FXML private Label lblResumoDetalhe;
+    @FXML private ImageView imgCapaDetalhe;
     @FXML private TextArea txtTextoDetalhe;
 
     private NoticiaDAO noticiaDAO;
@@ -142,6 +148,7 @@ public class FeedController {
             lblMetaDetalhe.setText("");
             lblResumoDetalhe.setText("");
             txtTextoDetalhe.clear();
+            exibirImagemCapa(null);
             return;
         }
 
@@ -156,6 +163,74 @@ public class FeedController {
         lblMetaDetalhe.setText("Publicado em " + dataStr + "  •  " + situacaoStr + "  •  Autor #" + noticia.getIdAutor());
         lblResumoDetalhe.setText(noticia.getResumo());
         txtTextoDetalhe.setText(noticia.getTexto());
+        exibirImagemCapa(noticia.getImagemCapa());
+    }
+
+    private void exibirImagemCapa(String caminho) {
+        if (imgCapaDetalhe == null) {
+            return;
+        }
+
+        if (caminho == null || caminho.isBlank()) {
+            ocultarImagem();
+            return;
+        }
+
+        String valor = caminho.trim();
+
+        try {
+            String uri;
+            if (valor.startsWith("http://") || valor.startsWith("https://") || valor.startsWith("file:")) {
+                uri = valor;
+            } else {
+                Path path = Paths.get(valor);
+                if (!path.isAbsolute()) {
+                    // Se o caminho for relativo, tenta resolver a partir do diretório atual ou classpath
+                    var resourceUrl = getClass().getResource(valor.startsWith("/") ? valor : "/" + valor);
+                    if (resourceUrl != null) {
+                        uri = resourceUrl.toExternalForm();
+                    } else {
+                        File arquivoRelativo = path.toFile();
+                        if (!arquivoRelativo.exists()) {
+                            System.out.println("Imagem de capa não encontrada: " + valor);
+                            ocultarImagem();
+                            return;
+                        }
+                        uri = arquivoRelativo.toURI().toString();
+                    }
+                } else {
+                    File arquivoAbsoluto = path.toFile();
+                    if (!arquivoAbsoluto.exists()) {
+                        System.out.println("Imagem de capa não encontrada no disco: " + valor);
+                        ocultarImagem();
+                        return;
+                    }
+                    uri = arquivoAbsoluto.toURI().toString();
+                }
+            }
+
+            Image imagem = new Image(uri, true);
+            imagem.errorProperty().addListener((obs, erroAntigo, temErro) -> {
+                if (Boolean.TRUE.equals(temErro)) {
+                    System.out.println("Falha ao decodificar imagem (" + uri + "): " +
+                            (imagem.getException() != null ? imagem.getException().getMessage() : "erro desconhecido"));
+                    ocultarImagem();
+                }
+            });
+
+            imgCapaDetalhe.setImage(imagem);
+            imgCapaDetalhe.setVisible(true);
+            imgCapaDetalhe.setManaged(true);
+        } catch (Exception e) {
+            System.out.println("Erro ao carregar imagem de capa (" + valor + "): " + e.getMessage());
+            ocultarImagem();
+        }
+    }
+
+    private void ocultarImagem() {
+        imgCapaDetalhe.setImage(null);
+        imgCapaDetalhe.setVisible(false);
+        imgCapaDetalhe.setManaged(false);
     }
 
     @FXML

@@ -26,6 +26,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import model.CategoriaEnum;
 import model.Noticia;
 import model.PerfilAcessoEnum;
 import model.SituacaoEnum;
@@ -37,7 +38,7 @@ public class FormNoticiaController {
 
     @FXML private TextField txtTitulo;
     @FXML private TextField txtResumo;
-    @FXML private TextField txtCategoria;
+    @FXML private ComboBox<CategoriaEnum> cbCategoria;
     @FXML private DatePicker dpDataPublicacao;
     @FXML private ComboBox<SituacaoEnum> cbSituacao;
     @FXML private TextField txtCaminhoImagem;
@@ -64,8 +65,11 @@ public class FormNoticiaController {
 
         LimitesCampo.aplicarComContador(txtTitulo, lblContadorTitulo, LimitesCampo.TITULO_NOTICIA);
         LimitesCampo.aplicarComContador(txtResumo, lblContadorResumo, LimitesCampo.RESUMO_NOTICIA);
-        LimitesCampo.aplicar(txtCategoria, LimitesCampo.CATEGORIA_NOTICIA);
         LimitesCampo.aplicarComContador(txtTexto, lblContadorTexto, LimitesCampo.TEXTO_NOTICIA);
+
+        cbCategoria.setItems(FXCollections.observableArrayList(CategoriaEnum.values()));
+        cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
+        configurarComboCategoria();
 
         cbSituacao.setItems(FXCollections.observableArrayList(SituacaoEnum.values()));
         cbSituacao.setValue(SituacaoEnum.PUBLICADO);
@@ -75,6 +79,21 @@ public class FormNoticiaController {
     private boolean podeCriarNoticia() {
         PerfilAcessoEnum perfil = SessaoUsuario.getUsuarioLogado().getPerfilAcesso();
         return perfil == PerfilAcessoEnum.ADMINISTRADOR || perfil == PerfilAcessoEnum.EDITOR;
+    }
+
+    private void configurarComboCategoria() {
+        cbCategoria.setCellFactory(lv -> criarCelulaCategoria());
+        cbCategoria.setButtonCell(criarCelulaCategoria());
+    }
+
+    private ListCell<CategoriaEnum> criarCelulaCategoria() {
+        return new ListCell<>() {
+            @Override
+            protected void updateItem(CategoriaEnum item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.getDescricao());
+            }
+        };
     }
 
     private void configurarComboSituacao() {
@@ -129,25 +148,17 @@ public class FormNoticiaController {
 
         String titulo = textoLimpo(txtTitulo);
         String resumo = textoLimpo(txtResumo);
-        String categoriaStr = textoLimpo(txtCategoria);
+        CategoriaEnum categoriaSelecionada = cbCategoria.getValue();
         String texto = textoLimpo(txtTexto);
         LocalDate dataPublicacao = dpDataPublicacao.getValue();
         SituacaoEnum situacao = cbSituacao.getValue();
 
-        if (titulo.isEmpty() || resumo.isEmpty() || texto.isEmpty() || situacao == null) {
-            lblMensagem.setText("Preencha título, resumo, texto e situação.");
+        if (titulo.isEmpty() || resumo.isEmpty() || texto.isEmpty() || situacao == null || categoriaSelecionada == null) {
+            lblMensagem.setText("Preencha título, resumo, categoria, texto e situação.");
             return;
         }
 
-        int categoria = 0;
-        if (!categoriaStr.isEmpty()) {
-            try {
-                categoria = Integer.parseInt(categoriaStr);
-            } catch (NumberFormatException e) {
-                lblMensagem.setText("Categoria deve ser um número inteiro válido.");
-                return;
-            }
-        }
+        int categoria = categoriaSelecionada.getCodigo();
 
         String caminhoParaBanco = null;
         if (arquivoImagemSelecionado != null) {
@@ -179,10 +190,6 @@ public class FormNoticiaController {
         if (idNoticiaGerado <= 0) {
             lblMensagem.setText("Erro ao salvar a notícia no banco de dados.");
             return;
-        }
-
-        if (caminhoParaBanco != null) {
-            noticiaDAO.inserirArquivo(idNoticiaGerado, caminhoParaBanco, chkDestaque.isSelected() ? 1 : 0);
         }
 
         voltarFeed();

@@ -1,8 +1,12 @@
 package controller;
 
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import dao.UsuarioDAO;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -11,51 +15,68 @@ import javafx.stage.Stage;
 import model.Usuario;
 
 import java.io.IOException;
-
-import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
+import java.net.URL;
 
 public class LoginController {
-    @FXML private TextField txtEmail;
-    @FXML private PasswordField txtSenha;
-    @FXML private Label lblMensagem;
-
-    private UsuarioDAO usuarioDAO;
 
     @FXML
-    public void initialize() {
-        this.usuarioDAO = new UsuarioDAO();
-    }
+    private TextField txtEmail;
 
     @FXML
-    public void fazerLogin() {
-        String email = txtEmail.getText() != null ? txtEmail.getText().trim() : "";
-        String senha = txtSenha.getText() != null ? txtSenha.getText() : "";
+    private PasswordField txtSenha;
+
+    @FXML
+    private Label lblMensagem;
+
+    private final UsuarioDAO usuarioDAO = new UsuarioDAO();
+
+    @FXML
+    private void fazerLogin(ActionEvent event) {
+        String email = (txtEmail != null && txtEmail.getText() != null)
+                ? txtEmail.getText().trim().toLowerCase()
+                : "";
+        String senha = (txtSenha != null && txtSenha.getText() != null)
+                ? txtSenha.getText()
+                : "";
 
         if (email.isEmpty() || senha.isEmpty()) {
-            lblMensagem.setText("Preencha o e-mail e a senha.");
+            if (lblMensagem != null) {
+                lblMensagem.setText("Preencha e-mail e senha.");
+            }
             return;
         }
 
         Usuario usuario = usuarioDAO.autenticar(email, senha);
 
-        if (usuario == null) {
-            lblMensagem.setText("E-mail ou senha inválidos, ou usuário inativo.");
-            return;
+        if (usuario != null) {
+            SessaoUsuario.iniciarSessao(usuario);
+            if (lblMensagem != null) {
+                lblMensagem.setText("");
+            }
+            voltarFeed(event);
+        } else if (lblMensagem != null) {
+            lblMensagem.setText("E-mail, senha inválidos ou usuário inativo.");
         }
-        SessaoUsuario.iniciarSessao(usuario);
-        voltarFeed();
     }
 
     @FXML
-    public void voltarFeed() {
+    private void voltarFeed(ActionEvent event) {
+        String caminhoFxml = "/br/com/museutrezedemaio/modulonoticiasmuseu/FeedView.fxml";
+        URL fxmlLocation = getClass().getResource(caminhoFxml);
+
+        if (fxmlLocation == null) {
+            throw new IllegalStateException("Arquivo FXML não encontrado no classpath: " + caminhoFxml);
+        }
+
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("FeedView.fxml"));
-            Scene scene = new Scene(loader.load());
-            Stage stage = (Stage) txtEmail.getScene().getWindow();
-            stage.setTitle("Feed de Notícias - Museu Treze de Maio");
-            stage.setScene(scene);
+            FXMLLoader loader = new FXMLLoader(fxmlLocation);
+            Parent root = loader.load();
+
+            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.show();
         } catch (IOException e) {
-            lblMensagem.setText("Erro ao retornar ao Feed.");
+            throw new RuntimeException("Erro ao carregar a tela do feed: " + caminhoFxml, e);
         }
     }
 }
