@@ -1,99 +1,84 @@
-**Projeto do Banco**
-````sql
-CREATE DATABASE IF NOT EXISTS museu_treze_de_maio;
-USE museu_treze_de_maio;
+# Módulo de Notícias – Museu Treze de Maio
 
-CREATE TABLE USUARIO (
-    id_usuario INT PRIMARY KEY AUTO_INCREMENT,
-    nome VARCHAR(255) NOT NULL,
-    email VARCHAR(255) NOT NULL UNIQUE,
-    senha VARCHAR(255) NOT NULL,
-    perfil_acesso INT NOT NULL, -- 1 = administrador, 2 = editor, 3 = leitor
-    ativo BOOLEAN NOT NULL DEFAULT TRUE
-);
+Aplicação desktop em Java 21 e JavaFX 21 com persistência em MySQL via JDBC para gerenciar e visualizar notícias do Museu Treze de Maio.
 
-CREATE TABLE NOTICIA (
-    id_noticia INT PRIMARY KEY AUTO_INCREMENT,
-    titulo VARCHAR(255) NOT NULL,
-    resumo VARCHAR(255) NOT NULL,
-    texto TEXT NOT NULL,
-    categoria INT,
-    id_usuario INT NOT NULL,
-    data_publicacao DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
-    situacao TINYINT NOT NULL,
-    CONSTRAINT fk_noticia_usuario
-        FOREIGN KEY (id_usuario) REFERENCES USUARIO (id_usuario)
-        ON DELETE RESTRICT
-);
+## Tecnologias e Requisitos
 
-CREATE TABLE Arquivos (
-    id_arquivo INT PRIMARY KEY AUTO_INCREMENT,
-    id_noticia INT NOT NULL,
-    arquivo VARCHAR(255),
-    destaque INT DEFAULT 0, -- 0 ou 1: 1 para capa (imagem principal), 0 se não for imagem principal
-    CONSTRAINT fk_arquivo_noticia
-        FOREIGN KEY (id_noticia) REFERENCES NOTICIA (id_noticia)
-        ON DELETE RESTRICT
-);
-````
+- JDK: Java 21
+- JavaFX: 21
+- Banco de Dados: MySQL Server e MySQL Connector/J
+- Build e IDEs: Maven (IntelliJ IDEA, NetBeans ou terminal)
 
-**Populando Tabela**
-````sql
-USE museu_treze_de_maio;
+---
 
--- 1. Usuários (perfil_acesso: 1 = administrador, 2 = editor, 3 = leitor)
-INSERT INTO USUARIO (nome, email, senha, perfil_acesso, ativo) VALUES
-('Leonardo Gomes', 'leonardo@museutrezedemaio.org.br', '123456', 1, TRUE),
-('Mariana Silva', 'mariana.editora@museutrezedemaio.org.br', '123456', 2, TRUE),
-('Carlos Eduardo', 'carlos.acervo@museutrezedemaio.org.br', '123456', 2, TRUE),
-('Ana Paula Souza', 'ana.leitora@gmail.com', '123456', 3, TRUE),
-('Roberto Mendes', 'roberto.inativo@museutrezedemaio.org.br', '123456', 2, FALSE);
+## 1. Preparação do Banco de Dados
 
--- 2. Notícias (usando id_usuario 1, 2 e 3 criados acima)
-INSERT INTO NOTICIA (titulo, resumo, texto, categoria, id_usuario, data_publicacao, situacao) VALUES
-(
-    'Exposição celebra os 120 anos de história do Clube Treze de Maio',
-    'Mostra reúne fotografias raras, atas históricas e objetos do acervo comunitário em Santa Maria.',
-    'O Museu Comunitário Treze de Maio abre nesta semana uma exposição especial em homenagem à trajetória da sociedade fundada em 1903. O público poderá conferir documentos originais, registros fotográficos da comunidade negra de Santa Maria e depoimentos de antigos associados.',
-    1,
-    1,
-    '2026-11-10 14:30:00',
-    1
-),
-(
-    'Oficina gratuita de educação patrimonial para escolas da rede pública',
-    'Atividades acontecem às quintas-feiras mediante agendamento prévio pela equipe educativa.',
-    'Com foco na valorização da memória local e da cultura afro-brasileira, o setor educativo do museu promove visitas mediadas e rodas de conversa voltadas a estudantes do ensino fundamental e médio de Santa Maria e região.',
-    2,
-    2,
-    '2026-11-15 09:00:00',
-    1
-),
-(
-    'Digitalização do acervo fotográfico entra na segunda etapa',
-    'Mais de 500 imagens históricas já foram catalogadas e restauradas digitalmente.',
-    'A equipe de pesquisa e conservação concluiu a primeira fase de higienização e digitalização das fotografias das décadas de 1940 a 1970. O material passará a integrar o catálogo digital para consulta de pesquisadores e visitantes.',
-    3,
-    3,
-    '2026-11-20 16:45:00',
-    1
-),
-(
-    'Programação cultural do Mês da Consciência Negra no Museu',
-    'Confira os horários das apresentações musicais, debates e lançamentos de livros.',
-    'Durante todo o mês de novembro, o espaço recebe artistas locais, pesquisadores e coletivos culturais para uma programação aberta à comunidade. A entrada é gratuita para todas as atividades.',
-    1,
-    2,
-    '2026-11-22 10:15:00',
-    0
-);
+O banco de dados roda localmente no MySQL e o script de criação está em `Banco de dados/database.sql`.
 
--- 3. Arquivos (destaque: 1 = imagem principal/capa, 0 = arquivo/foto secundária)
-INSERT INTO Arquivos (id_noticia, arquivo, destaque) VALUES
-(1, 'uploads/noticias/exposicao_120_anos_capa.jpg', 1),
-(1, 'uploads/noticias/ata_historica_1903.jpg', 0),
-(2, 'uploads/noticias/oficina_educacao_patrimonial_capa.jpg', 1),
-(3, 'uploads/noticias/digitalizacao_acervo_capa.jpg', 1),
-(3, 'uploads/noticias/catalogo_fotografico_detalhe.jpg', 0),
-(4, 'uploads/noticias/programacao_consciencia_negra_capa.jpg', 1);
-````
+1. Certifique-se de que o serviço do MySQL está em execução na máquina.
+2. Execute o arquivo `Banco de dados/database.sql` no cliente MySQL (MySQL Workbench, DBeaver ou terminal) para:
+   - Criar o schema `museu_treze_de_maio`.
+   - Criar as tabelas `USUARIO` e `NOTICIA` (com a coluna `imagem_capa VARCHAR(255) NULL` em `NOTICIA`, sem tabela `Arquivos` e sem campo `destaque`).
+   - Inserir os usuários e notícias iniciais de teste.
+3. Exemplo via terminal (com aspas por causa do espaço no nome da pasta):
+
+```bash
+mysql -u root -p < "Banco de dados/database.sql"
+```
+
+- Se você já tinha o banco criado antes: como o script usa `CREATE TABLE IF NOT EXISTS`, alterações de estrutura não são aplicadas automaticamente em tabelas já existentes. Se precisar, recrie o banco/tabelas do zero ou ajuste a tabela `NOTICIA` para conter `imagem_capa VARCHAR(255) NULL` e remover dependências de `Arquivos` ou `destaque`.
+- Integridade referencial: `NOTICIA.id_usuario` referencia `USUARIO.id_usuario` (`ON DELETE RESTRICT`). Garanta que o `id_usuario` usado ao criar ou editar notícia exista na tabela `USUARIO` (os inserts iniciais usam `1` e `2`; não apague usuários que possuam notícias vinculadas sem antes tratar os registros).
+- Conexão: confira a URL, usuário e senha em `src/main/java/database/Conexao.java` conforme o seu MySQL local (sem uso de `.env`). Se precisar alinhar horários com o fuso local (`America/Sao_Paulo`), ajuste o parâmetro `serverTimezone` na URL JDBC conforme necessário.
+
+---
+
+## 2. Compilação e Execução
+
+### Pela IDE (IntelliJ IDEA / NetBeans)
+
+1. Abra a pasta do projeto e aguarde a sincronização das dependências do Maven (JavaFX 21 e MySQL Connector/J).
+2. Execute Build / Rebuild para compilar as classes e copiar os arquivos `.fxml` e recursos para `target/classes`.
+3. Configure a execução da aplicação JavaFX com a classe principal (`Application` / `main`) e os argumentos do JavaFX 21 (`--module-path` e `--add-modules`), caso a IDE exija na execução direta.
+4. Execute a aplicação para abrir o feed de notícias e testar as operações com o banco MySQL local.
+
+### Pelo Terminal (Maven)
+
+Na raiz do projeto, execute:
+
+```bash
+mvn clean compile
+mvn javafx:run
+```
+
+Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn clean compile` e inicie a classe principal pela sua IDE ou informando `--module-path` e `--add-modules` correspondentes ao JavaFX 21.
+
+---
+
+## 3. Fluxo e Funcionalidades do Módulo de Notícias
+
+- Feed (`FeedView.fxml` / `FeedController.java`): exibe as notícias publicadas ordenadas por data de publicação e ID, permite buscar notícias por título e filtrar por categoria (`ComboBox<CategoriaEnum>`) e mostra no painel de detalhes título, metadados (categoria, data de publicação e situação), resumo, texto completo e imagem de capa (quando o arquivo existir em `uploads/noticias/`).
+- Criar notícia (`+ Nova Notícia` -> `FormNoticiaView.fxml` / `FormNoticiaController.java`): disponível para perfis `ADMINISTRADOR` e `EDITOR`; permite preencher título, resumo, categoria (`ComboBox<CategoriaEnum>`), data de publicação, situação (`SituacaoEnum`), texto completo e selecionar uma imagem de capa opcional (copiada para `uploads/noticias/`).
+- Editar notícia (`Editar`): exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; carrega os dados da notícia selecionada no formulário e persiste as alterações via `NoticiaDAO.atualizar(...)`.
+- Excluir notícia (`Excluir`): exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; solicita confirmação antes de remover o registro via `NoticiaDAO.excluir(...)` e atualiza a lista do feed.
+
+---
+
+## 4. Estrutura Principal do Projeto
+
+| Caminho | Descrição |
+| :--- | :--- |
+| `Banco de dados/database.sql` | Script SQL de criação do banco, tabelas e dados iniciais. |
+| `src/main/java/database/Conexao.java` | Conexão JDBC com o MySQL local. |
+| `src/main/java/model/Noticia.java` | Entidade de domínio da notícia (`imagem_capa`, `categoria`, `situacao`, `dataPublicacao`, `idAutor`). |
+| `src/main/java/model/CategoriaEnum.java` e `src/main/java/model/SituacaoEnum.java` | Enumerações de categoria e situação. |
+| `src/main/java/dao/NoticiaDAO.java` | Operações de consulta, inserção, atualização e exclusão no banco. |
+| `src/main/java/controller/FeedController.java` e `src/main/java/controller/FormNoticiaController.java` | Controladores das telas JavaFX. |
+| `src/main/resources/.../FeedView.fxml` e `src/main/resources/.../FormNoticiaView.fxml` | Layouts das telas. |
+
+---
+
+## 5. Solução Rápida de Problemas
+
+- Erro de conexão com o MySQL: verifique se o serviço do MySQL está rodando, se a porta `3306` está disponível e se URL, usuário e senha em `Conexao.java` correspondem ao seu ambiente local.
+- Mudança no FXML ou classe não reflete ao rodar: faça um Rebuild na IDE ou execute `mvn clean compile` novamente para atualizar `target/classes`.
+- Imagem de capa não carrega: confira se o caminho salvo em `imagem_capa` existe no disco (por exemplo, dentro de `uploads/noticias/`) e se o formato é suportado (`.png`, `.jpg`, `.jpeg`, `.webp`).
