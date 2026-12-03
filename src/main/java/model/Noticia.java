@@ -7,18 +7,19 @@ public class Noticia {
     private String titulo;
     private String resumo;
     private String texto;
-    private String imagemCapa; // Mapeia para imagem_capa na tabela NOTICIA
-    private int categoria; // Código numérico de CategoriaEnum
-    private int idAutor; // Mapeia para id_usuario na tabela NOTICIA
-    private LocalDate dataPublicacao; // Mapeia para data_publicacao na tabela NOTICIA
+    private String imagemCapa;
+    private int categoria;
+    private int idAutor;
+    private LocalDate dataPublicacao;
     private SituacaoEnum situacao;
+    private boolean destaque;
 
     public Noticia() {
     }
 
     public Noticia(int id, String titulo, String resumo, String texto, String imagemCapa,
                    int categoria, int idAutor, LocalDate dataPublicacao,
-                   SituacaoEnum situacao) {
+                   SituacaoEnum situacao, boolean destaque) {
         this.id = id;
         this.titulo = titulo;
         this.resumo = resumo;
@@ -28,11 +29,12 @@ public class Noticia {
         this.idAutor = idAutor;
         this.dataPublicacao = dataPublicacao;
         this.situacao = situacao;
+        this.destaque = destaque;
     }
 
     public Noticia(String titulo, String resumo, String texto, String imagemCapa,
                    int categoria, int idAutor, LocalDate dataPublicacao,
-                   SituacaoEnum situacao) {
+                   SituacaoEnum situacao, boolean destaque) {
         this.titulo = titulo;
         this.resumo = resumo;
         this.texto = texto;
@@ -41,6 +43,19 @@ public class Noticia {
         this.idAutor = idAutor;
         this.dataPublicacao = dataPublicacao;
         this.situacao = situacao;
+        this.destaque = destaque;
+    }
+
+    public Noticia(int id, String titulo, String resumo, String texto, String imagemCapa,
+                   int categoria, int idAutor, LocalDate dataPublicacao,
+                   SituacaoEnum situacao) {
+        this(id, titulo, resumo, texto, imagemCapa, categoria, idAutor, dataPublicacao, situacao, false);
+    }
+
+    public Noticia(String titulo, String resumo, String texto, String imagemCapa,
+                   int categoria, int idAutor, LocalDate dataPublicacao,
+                   SituacaoEnum situacao) {
+        this(titulo, resumo, texto, imagemCapa, categoria, idAutor, dataPublicacao, situacao, false);
     }
 
     public int getId() {
@@ -117,5 +132,13 @@ public class Noticia {
 
     public void setSituacao(SituacaoEnum situacao) {
         this.situacao = situacao;
+    }
+
+    public boolean isDestaque() {
+        return destaque;
+    }
+
+    public void setDestaque(boolean destaque) {
+        this.destaque = destaque;
     }
 }

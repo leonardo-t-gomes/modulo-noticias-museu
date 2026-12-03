@@ -4,6 +4,10 @@ target/
 !**/src/test/**/target/
 .kotlin
 
+### Configuracao local / credenciais ###
+config.properties
+uploads/
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml
@@ -37,6 +41,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
-.env
 
 .idea/

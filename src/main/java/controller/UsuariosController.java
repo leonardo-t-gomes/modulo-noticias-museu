@@ -12,6 +12,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.util.StringConverter;
 import model.PerfilAcessoEnum;
 import model.Usuario;
 import util.LimitesCampo;
@@ -21,7 +22,7 @@ public class UsuariosController {
     @FXML private TextField txtNome;
     @FXML private TextField txtEmail;
     @FXML private PasswordField txtSenha;
-    @FXML private ComboBox<String> cbPerfil;
+    @FXML private ComboBox<PerfilAcessoEnum> cbPerfil;
     @FXML private ListView<Usuario> listUsuarios;
     @FXML private Label lblMensagem;
 
@@ -39,12 +40,22 @@ public class UsuariosController {
         LimitesCampo.aplicar(txtNome, LimitesCampo.NOME_USUARIO);
         LimitesCampo.aplicar(txtEmail, LimitesCampo.EMAIL_USUARIO);
 
-        cbPerfil.setItems(FXCollections.observableArrayList(
-                "1 - Administrador",
-                "2 - Editor",
-                "3 - Leitor"
-        ));
-        cbPerfil.getSelectionModel().select(1);
+        cbPerfil.setItems(FXCollections.observableArrayList(PerfilAcessoEnum.values()));
+        cbPerfil.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(PerfilAcessoEnum perfil) {
+                if (perfil == null) {
+                    return "";
+                }
+                return perfil.getCodigo() + " - " + perfil.getDescricao();
+            }
+
+            @Override
+            public PerfilAcessoEnum fromString(String string) {
+                return null;
+            }
+        });
+        cbPerfil.getSelectionModel().select(PerfilAcessoEnum.EDITOR);
 
         listUsuarios.setItems(usuariosObs);
         listUsuarios.setCellFactory(lv -> new ListCell<>() {
@@ -73,7 +84,7 @@ public class UsuariosController {
         String nome = txtNome.getText() != null ? txtNome.getText().trim() : "";
         String email = txtEmail.getText() != null ? txtEmail.getText().trim() : "";
         String senha = txtSenha.getText() != null ? txtSenha.getText() : "";
-        String perfilSel = cbPerfil.getValue();
+        PerfilAcessoEnum perfilSel = cbPerfil.getValue();
 
         if (nome.isEmpty() || email.isEmpty() || senha.isEmpty() || perfilSel == null) {
             lblMensagem.setText("Preencha nome, e-mail, senha e perfil.");
@@ -88,17 +99,17 @@ public class UsuariosController {
             return;
         }
 
-        int perfilCodigo = Integer.parseInt(perfilSel.substring(0, 1));
         Usuario novo = new Usuario();
         novo.setNome(nome);
         novo.setEmail(email);
-        novo.setPerfilAcesso(PerfilAcessoEnum.buscarEtiqueta(perfilCodigo));
+        novo.setPerfilAcesso(perfilSel);
         novo.setAtivo(true);
 
         if (usuarioDAO.inserir(novo, senha)) {
             txtNome.clear();
             txtEmail.clear();
             txtSenha.clear();
+            cbPerfil.getSelectionModel().select(PerfilAcessoEnum.EDITOR);
             lblMensagem.setText("Usuário cadastrado com sucesso.");
             carregarUsuarios();
         } else {

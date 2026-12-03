@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
@@ -58,6 +59,8 @@
             <ComboBox fx:id="cbSituacao" maxWidth="Infinity" />
         </VBox>
     </HBox>
+
+    <CheckBox fx:id="chkDestaque" text="Exibir como destaque no topo do feed" />
 
     <VBox spacing="6.0">
         <Label text="Imagem de capa (opcional):" />

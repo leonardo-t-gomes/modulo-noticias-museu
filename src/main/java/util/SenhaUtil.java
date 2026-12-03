@@ -18,6 +18,9 @@ public final class SenhaUtil {
     }
 
     public static String gerarHash(String senhaPura) {
+        if (senhaPura == null || senhaPura.isEmpty()) {
+            throw new IllegalArgumentException("Senha não pode ser nula ou vazia.");
+        }
         try {
             byte[] salt = new byte[16];
             new SecureRandom().nextBytes(salt);
@@ -29,14 +32,8 @@ public final class SenhaUtil {
     }
 
     public static boolean verificarSenha(String senhaDigitada, String hashArmazenado) {
-        if (senhaDigitada == null || hashArmazenado == null || hashArmazenado.isEmpty()) {
+        if (senhaDigitada == null || hashArmazenado == null || !hashArmazenado.contains(":")) {
             return false;
-        }
-        if (!hashArmazenado.contains(":")) {
-            return MessageDigest.isEqual(
-                    senhaDigitada.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                    hashArmazenado.getBytes(java.nio.charset.StandardCharsets.UTF_8)
-            );
         }
         try {
             String[] partes = hashArmazenado.split(":", 2);

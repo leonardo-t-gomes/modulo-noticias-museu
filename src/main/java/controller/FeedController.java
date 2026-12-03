@@ -63,9 +63,12 @@ public class FeedController {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
+                    setStyle("");
                 } else {
                     String data = item.getDataPublicacao() != null ? item.getDataPublicacao().toString() : "Sem data";
-                    setText(item.getTitulo() + " (" + data + ")");
+                    String prefixoDestaque = item.isDestaque() ? "[DESTAQUE] " : "";
+                    setText(prefixoDestaque + item.getTitulo() + " (" + data + ")");
+                    setStyle(item.isDestaque() ? "-fx-font-weight: bold;" : "");
                 }
             }
         });
@@ -127,12 +130,14 @@ public class FeedController {
             return;
         }
 
-        lblDetalheTitulo.setText(noticia.getTitulo());
+        String prefixoDestaque = noticia.isDestaque() ? "[DESTAQUE] " : "";
+        lblDetalheTitulo.setText(prefixoDestaque + noticia.getTitulo());
 
         String categoriaNome = CategoriaEnum.buscarPorCodigo(noticia.getCategoria()).getDescricao();
         String dataStr = noticia.getDataPublicacao() != null ? noticia.getDataPublicacao().toString() : "Sem data";
         String situacaoStr = noticia.getSituacao() != null ? noticia.getSituacao().getDescricao() : "";
-        lblDetalheMeta.setText("Categoria: " + categoriaNome + " | Data: " + dataStr + " | Situação: " + situacaoStr);
+        String destaqueStr = noticia.isDestaque() ? " | Destaque: Sim" : "";
+        lblDetalheMeta.setText("Categoria: " + categoriaNome + " | Data: " + dataStr + " | Situação: " + situacaoStr + destaqueStr);
 
         lblDetalheResumo.setText(noticia.getResumo());
         txtDetalheTexto.setText(noticia.getTexto());

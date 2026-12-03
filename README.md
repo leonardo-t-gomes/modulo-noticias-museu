@@ -4,31 +4,37 @@ Aplicação desktop em Java 21 e JavaFX 21 com persistência em MySQL via JDBC p
 
 ## Tecnologias e Requisitos
 
-- JDK: Java 21
-- JavaFX: 21
-- Banco de Dados: MySQL Server e MySQL Connector/J
-- Build e IDEs: Maven (IntelliJ IDEA, NetBeans ou terminal)
+- **JDK:** Java 21
+- **JavaFX:** 21
+- **Banco de Dados:** MySQL Server e MySQL Connector/J
+- **Build e IDEs:** Maven (IntelliJ IDEA, NetBeans ou terminal)
 
 ---
 
 ## 1. Preparação do Banco de Dados
 
-O banco de dados roda localmente no MySQL e o script de criação está em `Banco de dados/database.sql`.
+O banco de dados roda localmente no MySQL e o script de criação e carga inicial está em `banco_de_dados/database.sql`.
 
 1. Certifique-se de que o serviço do MySQL está em execução na máquina.
-2. Execute o arquivo `Banco de dados/database.sql` no cliente MySQL (MySQL Workbench, DBeaver ou terminal) para:
+2. Execute o arquivo `banco_de_dados/database.sql` no cliente MySQL (MySQL Workbench, DBeaver ou terminal) para:
    - Criar o schema `museu_treze_de_maio`.
-   - Criar as tabelas `USUARIO` e `NOTICIA` (com a coluna `imagem_capa VARCHAR(255) NULL` em `NOTICIA`, sem tabela `Arquivos` e sem campo `destaque`).
+   - Criar as tabelas `USUARIO` e `NOTICIA` (com `perfil_acesso`, `categoria` e `situacao` numéricos, `imagem_capa VARCHAR(255) NULL` e chave estrangeira de `NOTICIA.id_usuario` para `USUARIO.id_usuario`).
    - Inserir os usuários e notícias iniciais de teste.
-3. Exemplo via terminal (com aspas por causa do espaço no nome da pasta):
+3. Exemplo via terminal:
 
 ```bash
-mysql -u root -p < "Banco de dados/database.sql"
+mysql -u root -p < banco_de_dados/database.sql
 ```
 
-- Se você já tinha o banco criado antes: como o script usa `CREATE TABLE IF NOT EXISTS`, alterações de estrutura não são aplicadas automaticamente em tabelas já existentes. Se precisar, recrie o banco/tabelas do zero ou ajuste a tabela `NOTICIA` para conter `imagem_capa VARCHAR(255) NULL` e remover dependências de `Arquivos` ou `destaque`.
-- Integridade referencial: `NOTICIA.id_usuario` referencia `USUARIO.id_usuario` (`ON DELETE RESTRICT`). Garanta que o `id_usuario` usado ao criar ou editar notícia exista na tabela `USUARIO` (os inserts iniciais usam `1` e `2`; não apague usuários que possuam notícias vinculadas sem antes tratar os registros).
-- Conexão: confira a URL, usuário e senha em `src/main/java/database/Conexao.java` conforme o seu MySQL local (sem uso de `.env`). Se precisar alinhar horários com o fuso local (`America/Sao_Paulo`), ajuste o parâmetro `serverTimezone` na URL JDBC conforme necessário.
+- **Banco já existente:** como o script usa `CREATE TABLE IF NOT EXISTS`, alterações de estrutura não são aplicadas automaticamente em tabelas já criadas. Se necessário, recrie o banco/tabelas do zero antes de executar `banco_de_dados/database.sql`.
+- **Integridade referencial:** `NOTICIA.id_usuario` referencia `USUARIO.id_usuario` (`ON DELETE RESTRICT`). Garanta que o `id_usuario` usado ao criar ou editar notícia exista na tabela `USUARIO`.
+- **Configuração da conexão:** copie `config.example.properties` para `config.properties` na raiz do projeto (arquivo ignorado pelo `.gitignore`) e informe URL, usuário e senha do seu MySQL local:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/museu_treze_de_maio?useSSL=false&serverTimezone=America/Sao_Paulo&allowPublicKeyRetrieval=true
+db.user=root
+db.password=sua_senha_aqui
+```
 
 ---
 
@@ -37,8 +43,8 @@ mysql -u root -p < "Banco de dados/database.sql"
 ### Pela IDE (IntelliJ IDEA / NetBeans)
 
 1. Abra a pasta do projeto e aguarde a sincronização das dependências do Maven (JavaFX 21 e MySQL Connector/J).
-2. Execute Build / Rebuild para compilar as classes e copiar os arquivos `.fxml` e recursos para `target/classes`.
-3. Configure a execução da aplicação JavaFX com a classe principal (`Application` / `main`) e os argumentos do JavaFX 21 (`--module-path` e `--add-modules`), caso a IDE exija na execução direta.
+2. Execute **Build / Rebuild** para compilar as classes e copiar os arquivos `.fxml` e recursos para `target/classes`.
+3. Configure a execução da aplicação JavaFX com a classe principal (`HelloApplication`) e os argumentos do JavaFX 21 (`--module-path` e `--add-modules`), caso a IDE exija na execução direta.
 4. Execute a aplicação para abrir o feed de notícias e testar as operações com o banco MySQL local.
 
 ### Pelo Terminal (Maven)
@@ -56,10 +62,10 @@ Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn cle
 
 ## 3. Fluxo e Funcionalidades do Módulo de Notícias
 
-- Feed (`FeedView.fxml` / `FeedController.java`): exibe as notícias publicadas ordenadas por data de publicação e ID, permite buscar notícias por título e filtrar por categoria (`ComboBox<CategoriaEnum>`) e mostra no painel de detalhes título, metadados (categoria, data de publicação e situação), resumo, texto completo e imagem de capa (quando o arquivo existir em `uploads/noticias/`).
-- Criar notícia (`+ Nova Notícia` -> `FormNoticiaView.fxml` / `FormNoticiaController.java`): disponível para perfis `ADMINISTRADOR` e `EDITOR`; permite preencher título, resumo, categoria (`ComboBox<CategoriaEnum>`), data de publicação, situação (`SituacaoEnum`), texto completo e selecionar uma imagem de capa opcional (copiada para `uploads/noticias/`).
-- Editar notícia (`Editar`): exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; carrega os dados da notícia selecionada no formulário e persiste as alterações via `NoticiaDAO.atualizar(...)`.
-- Excluir notícia (`Excluir`): exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; solicita confirmação antes de remover o registro via `NoticiaDAO.excluir(...)` e atualiza a lista do feed.
+- **Feed (`FeedView.fxml` / `FeedController.java`):** exibe as notícias publicadas (`situacao = 2`) ordenadas por data de publicação e ID, permite buscar notícias por título e filtrar por categoria (`ComboBox<CategoriaEnum>`) e mostra no painel de detalhes título, metadados (categoria, data de publicação e situação), resumo, texto completo e imagem de capa (quando o arquivo existir em `uploads/noticias/`).
+- **Criar notícia (`+ Nova Notícia` -> `FormNoticiaView.fxml` / `FormNoticiaController.java`):** disponível para perfis `ADMINISTRADOR` e `EDITOR`; permite preencher título, resumo, categoria (`ComboBox<CategoriaEnum>`), data de publicação, situação (`SituacaoEnum`), texto completo e selecionar uma imagem de capa opcional (copiada para `uploads/noticias/`).
+- **Editar notícia (`Editar`):** exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; carrega os dados da notícia selecionada no formulário e persiste as alterações via `NoticiaDAO.atualizar(...)`.
+- **Excluir notícia (`Excluir`):** exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; solicita confirmação antes de remover o registro via `NoticiaDAO.excluir(...)` e atualiza a lista do feed.
 
 ---
 
@@ -67,11 +73,13 @@ Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn cle
 
 | Caminho | Descrição |
 | :--- | :--- |
-| `Banco de dados/database.sql` | Script SQL de criação do banco, tabelas e dados iniciais. |
-| `src/main/java/database/Conexao.java` | Conexão JDBC com o MySQL local. |
+| `banco_de_dados/database.sql` | Script SQL de criação do banco, tabelas e carga inicial. |
+| `config.example.properties` | Modelo de configuração de conexão com o banco (copiar para `config.properties`). |
+| `src/main/java/database/Conexao.java` | Conexão JDBC com o MySQL lendo as credenciais de `config.properties`. |
+| `src/main/java/util/SenhaUtil.java` | Geração e verificação de senhas com `PBKDF2WithHmacSHA256` (`salt:hash`). |
 | `src/main/java/model/Noticia.java` | Entidade de domínio da notícia (`imagem_capa`, `categoria`, `situacao`, `dataPublicacao`, `idAutor`). |
 | `src/main/java/model/CategoriaEnum.java` e `src/main/java/model/SituacaoEnum.java` | Enumerações de categoria e situação. |
-| `src/main/java/dao/NoticiaDAO.java` | Operações de consulta, inserção, atualização e exclusão no banco. |
+| `src/main/java/dao/UsuarioDAO.java` e `src/main/java/dao/NoticiaDAO.java` | Operações de autenticação, gestão de usuários e CRUD de notícias. |
 | `src/main/java/controller/FeedController.java` e `src/main/java/controller/FormNoticiaController.java` | Controladores das telas JavaFX. |
 | `src/main/resources/.../FeedView.fxml` e `src/main/resources/.../FormNoticiaView.fxml` | Layouts das telas. |
 
@@ -79,6 +87,7 @@ Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn cle
 
 ## 5. Solução Rápida de Problemas
 
-- Erro de conexão com o MySQL: verifique se o serviço do MySQL está rodando, se a porta `3306` está disponível e se URL, usuário e senha em `Conexao.java` correspondem ao seu ambiente local.
-- Mudança no FXML ou classe não reflete ao rodar: faça um Rebuild na IDE ou execute `mvn clean compile` novamente para atualizar `target/classes`.
-- Imagem de capa não carrega: confira se o caminho salvo em `imagem_capa` existe no disco (por exemplo, dentro de `uploads/noticias/`) e se o formato é suportado (`.png`, `.jpg`, `.jpeg`, `.webp`).
+- **Erro de conexão com o MySQL:** verifique se o serviço do MySQL está rodando, se a porta `3306` está disponível e se `config.properties` existe na raiz com URL, usuário e senha corretos.
+- **Falha de login com usuário inicial:** confira se o hash inserido em `banco_de_dados/database.sql` foi gerado com `SenhaUtil.gerarHash(...)` para a senha informada no teste.
+- **Mudança no FXML ou classe não reflete ao rodar:** faça um **Rebuild** na IDE ou execute `mvn clean compile` novamente para atualizar `target/classes`.
+- **Imagem de capa não carrega:** confira se o caminho salvo em `imagem_capa` existe no disco (por exemplo, dentro de `uploads/noticias/`) e se o formato é suportado (`.png`, `.jpg`, `.jpeg`, `.webp`).

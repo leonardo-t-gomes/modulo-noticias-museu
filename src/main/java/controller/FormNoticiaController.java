@@ -1,5 +1,7 @@
 package controller;
 
+import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
+import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import dao.NoticiaDAO;
 import java.io.File;
 import java.io.IOException;
@@ -9,11 +11,10 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.UUID;
-
-import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
-import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -42,6 +43,7 @@ public class FormNoticiaController {
     @FXML private ComboBox<CategoriaEnum> cbCategoria;
     @FXML private DatePicker dpDataPublicacao;
     @FXML private ComboBox<SituacaoEnum> cbSituacao;
+    @FXML private CheckBox chkDestaque;
     @FXML private TextField txtCaminhoImagem;
     @FXML private ImageView imgPreview;
     @FXML private TextArea txtTexto;
@@ -60,9 +62,9 @@ public class FormNoticiaController {
 
     @FXML
     public void initialize() {
-        if (!SessaoUsuario.estaLogado() || !podeGerenciarNoticia()) {
+        if (!SessaoUsuario.estaLogado() || SessaoUsuario.getUsuarioLogado() == null || !podeGerenciarNoticia()) {
             noticiaParaEditar = null;
-            voltarFeed();
+            Platform.runLater(this::voltarFeed);
             return;
         }
 
@@ -87,6 +89,9 @@ public class FormNoticiaController {
             dpDataPublicacao.setValue(LocalDate.now());
             cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
             cbSituacao.setValue(SituacaoEnum.PUBLICADO);
+            if (chkDestaque != null) {
+                chkDestaque.setSelected(false);
+            }
         }
     }
 
@@ -97,6 +102,9 @@ public class FormNoticiaController {
         cbCategoria.setValue(CategoriaEnum.buscarPorCodigo(noticia.getCategoria()));
         dpDataPublicacao.setValue(noticia.getDataPublicacao() != null ? noticia.getDataPublicacao() : LocalDate.now());
         cbSituacao.setValue(noticia.getSituacao() != null ? noticia.getSituacao() : SituacaoEnum.PUBLICADO);
+        if (chkDestaque != null) {
+            chkDestaque.setSelected(noticia.isDestaque());
+        }
         txtTexto.setText(noticia.getTexto());
 
         if (noticia.getImagemCapa() != null && !noticia.getImagemCapa().isBlank()) {
@@ -117,6 +125,9 @@ public class FormNoticiaController {
     }
 
     private boolean podeGerenciarNoticia() {
+        if (SessaoUsuario.getUsuarioLogado() == null) {
+            return false;
+        }
         PerfilAcessoEnum perfil = SessaoUsuario.getUsuarioLogado().getPerfilAcesso();
         return perfil == PerfilAcessoEnum.ADMINISTRADOR || perfil == PerfilAcessoEnum.EDITOR;
     }
@@ -181,7 +192,7 @@ public class FormNoticiaController {
 
     @FXML
     public void salvarNoticia() {
-        if (!SessaoUsuario.estaLogado() || !podeGerenciarNoticia()) {
+        if (!SessaoUsuario.estaLogado() || SessaoUsuario.getUsuarioLogado() == null || !podeGerenciarNoticia()) {
             lblMensagem.setText("Sem permissão para salvar notícias.");
             return;
         }
@@ -192,6 +203,7 @@ public class FormNoticiaController {
         String texto = textoLimpo(txtTexto);
         LocalDate dataPublicacao = dpDataPublicacao.getValue();
         SituacaoEnum situacao = cbSituacao.getValue();
+        boolean destaque = chkDestaque != null && chkDestaque.isSelected();
 
         if (titulo.isEmpty() || resumo.isEmpty() || texto.isEmpty() || situacao == null || categoriaSelecionada == null) {
             lblMensagem.setText("Preencha título, resumo, categoria, texto e situação.");
@@ -224,6 +236,7 @@ public class FormNoticiaController {
             noticiaEmEdicao.setIdAutor(idAutor);
             noticiaEmEdicao.setDataPublicacao(dataPublicacao);
             noticiaEmEdicao.setSituacao(situacao);
+            noticiaEmEdicao.setDestaque(destaque);
 
             noticiaDAO.atualizar(noticiaEmEdicao);
         } else {
@@ -235,7 +248,8 @@ public class FormNoticiaController {
                     categoria,
                     idAutor,
                     dataPublicacao,
-                    situacao
+                    situacao,
+                    destaque
             );
             noticiaDAO.inserir(novaNoticia);
         }
@@ -249,6 +263,8 @@ public class FormNoticiaController {
 
     @FXML
     public void voltarFeed() {
-        NavegadorView.irPara(txtTitulo, "FeedView.fxml", "Feed de Notícias - Museu Treze de Maio");
+        if (txtTitulo != null && txtTitulo.getScene() != null) {
+            NavegadorView.irPara(txtTitulo, "FeedView.fxml", "Feed de Notícias - Museu Treze de Maio");
+        }
     }
 }
