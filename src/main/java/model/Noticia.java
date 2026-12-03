@@ -12,14 +12,13 @@ public class Noticia {
     private int idAutor; // Mapeia para id_usuario na tabela NOTICIA
     private LocalDate dataPublicacao; // Mapeia para data_publicacao na tabela NOTICIA
     private SituacaoEnum situacao;
-    private int destaque;
 
     public Noticia() {
     }
 
     public Noticia(int id, String titulo, String resumo, String texto, String imagemCapa,
                    int categoria, int idAutor, LocalDate dataPublicacao,
-                   SituacaoEnum situacao, int destaque) {
+                   SituacaoEnum situacao) {
         this.id = id;
         this.titulo = titulo;
         this.resumo = resumo;
@@ -29,12 +28,11 @@ public class Noticia {
         this.idAutor = idAutor;
         this.dataPublicacao = dataPublicacao;
         this.situacao = situacao;
-        this.destaque = destaque;
     }
 
     public Noticia(String titulo, String resumo, String texto, String imagemCapa,
                    int categoria, int idAutor, LocalDate dataPublicacao,
-                   SituacaoEnum situacao, int destaque) {
+                   SituacaoEnum situacao) {
         this.titulo = titulo;
         this.resumo = resumo;
         this.texto = texto;
@@ -43,7 +41,6 @@ public class Noticia {
         this.idAutor = idAutor;
         this.dataPublicacao = dataPublicacao;
         this.situacao = situacao;
-        this.destaque = destaque;
     }
 
     public int getId() {
@@ -120,13 +117,5 @@ public class Noticia {
 
     public void setSituacao(SituacaoEnum situacao) {
         this.situacao = situacao;
-    }
-
-    public int getDestaque() {
-        return destaque;
-    }
-
-    public void setDestaque(int destaque) {
-        this.destaque = destaque;
     }
 }

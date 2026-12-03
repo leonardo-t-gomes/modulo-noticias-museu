@@ -39,8 +39,7 @@ public class NoticiaDAO {
                 rs.getInt("categoria"),
                 rs.getInt("id_usuario"),
                 dataPublicacao,
-                SituacaoEnum.buscarEtiqueta(rs.getInt("situacao")),
-                0
+                SituacaoEnum.buscarEtiqueta(rs.getInt("situacao"))
         );
     }
 

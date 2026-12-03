@@ -14,7 +14,6 @@ import br.com.museutrezedemaio.modulonoticiasmuseu.NavegadorView;
 import br.com.museutrezedemaio.modulonoticiasmuseu.SessaoUsuario;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -35,14 +34,15 @@ import util.LimitesCampo;
 public class FormNoticiaController {
 
     private static final Path PASTA_UPLOADS = Paths.get("uploads", "noticias");
+    private static Noticia noticiaParaEditar;
 
+    @FXML private Label lblTituloTela;
     @FXML private TextField txtTitulo;
     @FXML private TextField txtResumo;
     @FXML private ComboBox<CategoriaEnum> cbCategoria;
     @FXML private DatePicker dpDataPublicacao;
     @FXML private ComboBox<SituacaoEnum> cbSituacao;
     @FXML private TextField txtCaminhoImagem;
-    @FXML private CheckBox chkDestaque;
     @FXML private ImageView imgPreview;
     @FXML private TextArea txtTexto;
     @FXML private Label lblContadorTitulo;
@@ -52,31 +52,72 @@ public class FormNoticiaController {
 
     private NoticiaDAO noticiaDAO;
     private File arquivoImagemSelecionado;
+    private Noticia noticiaEmEdicao;
+
+    public static void prepararEdicao(Noticia noticia) {
+        noticiaParaEditar = noticia;
+    }
 
     @FXML
     public void initialize() {
-        if (!SessaoUsuario.estaLogado() || !podeCriarNoticia()) {
+        if (!SessaoUsuario.estaLogado() || !podeGerenciarNoticia()) {
+            noticiaParaEditar = null;
             voltarFeed();
             return;
         }
 
         this.noticiaDAO = new NoticiaDAO();
-        dpDataPublicacao.setValue(LocalDate.now());
+        this.noticiaEmEdicao = noticiaParaEditar;
+        noticiaParaEditar = null;
 
         LimitesCampo.aplicarComContador(txtTitulo, lblContadorTitulo, LimitesCampo.TITULO_NOTICIA);
         LimitesCampo.aplicarComContador(txtResumo, lblContadorResumo, LimitesCampo.RESUMO_NOTICIA);
         LimitesCampo.aplicarComContador(txtTexto, lblContadorTexto, LimitesCampo.TEXTO_NOTICIA);
 
         cbCategoria.setItems(FXCollections.observableArrayList(CategoriaEnum.values()));
-        cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
         configurarComboCategoria();
 
         cbSituacao.setItems(FXCollections.observableArrayList(SituacaoEnum.values()));
-        cbSituacao.setValue(SituacaoEnum.PUBLICADO);
         configurarComboSituacao();
+
+        if (noticiaEmEdicao != null) {
+            preencherFormularioEdicao(noticiaEmEdicao);
+        } else {
+            lblTituloTela.setText("Nova Notícia - Museu Treze de Maio");
+            dpDataPublicacao.setValue(LocalDate.now());
+            cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
+            cbSituacao.setValue(SituacaoEnum.PUBLICADO);
+        }
     }
 
-    private boolean podeCriarNoticia() {
+    private void preencherFormularioEdicao(Noticia noticia) {
+        lblTituloTela.setText("Editar Notícia - Museu Treze de Maio");
+        txtTitulo.setText(noticia.getTitulo());
+        txtResumo.setText(noticia.getResumo());
+        cbCategoria.setValue(CategoriaEnum.buscarPorCodigo(noticia.getCategoria()));
+        dpDataPublicacao.setValue(noticia.getDataPublicacao() != null ? noticia.getDataPublicacao() : LocalDate.now());
+        cbSituacao.setValue(noticia.getSituacao() != null ? noticia.getSituacao() : SituacaoEnum.PUBLICADO);
+        txtTexto.setText(noticia.getTexto());
+
+        if (noticia.getImagemCapa() != null && !noticia.getImagemCapa().isBlank()) {
+            txtCaminhoImagem.setText(noticia.getImagemCapa());
+            carregarPreviewExistente(noticia.getImagemCapa());
+        }
+    }
+
+    private void carregarPreviewExistente(String caminho) {
+        try {
+            Path path = Paths.get(caminho);
+            String uri = path.isAbsolute() ? path.toUri().toString() : path.toFile().toURI().toString();
+            if (path.toFile().exists()) {
+                imgPreview.setImage(new Image(uri));
+            }
+        } catch (Exception ignored) {
+            // Mantém preview vazio caso o arquivo não exista no disco
+        }
+    }
+
+    private boolean podeGerenciarNoticia() {
         PerfilAcessoEnum perfil = SessaoUsuario.getUsuarioLogado().getPerfilAcesso();
         return perfil == PerfilAcessoEnum.ADMINISTRADOR || perfil == PerfilAcessoEnum.EDITOR;
     }
@@ -141,8 +182,8 @@ public class FormNoticiaController {
 
     @FXML
     public void salvarNoticia() {
-        if (!SessaoUsuario.estaLogado() || !podeCriarNoticia()) {
-            lblMensagem.setText("Sem permissão para criar notícias.");
+        if (!SessaoUsuario.estaLogado() || !podeGerenciarNoticia()) {
+            lblMensagem.setText("Sem permissão para salvar notícias.");
             return;
         }
 
@@ -158,9 +199,7 @@ public class FormNoticiaController {
             return;
         }
 
-        int categoria = categoriaSelecionada.getCodigo();
-
-        String caminhoParaBanco = null;
+        String caminhoParaBanco = noticiaEmEdicao != null ? noticiaEmEdicao.getImagemCapa() : null;
         if (arquivoImagemSelecionado != null) {
             try {
                 caminhoParaBanco = salvarImagemNoDisco(arquivoImagemSelecionado);
@@ -174,22 +213,32 @@ public class FormNoticiaController {
             }
         }
 
-        Noticia novaNoticia = new Noticia(
-                titulo,
-                resumo,
-                texto,
-                caminhoParaBanco,
-                categoria,
-                SessaoUsuario.getUsuarioLogado().getId(),
-                dataPublicacao,
-                situacao,
-                0
-        );
+        int categoria = categoriaSelecionada.getCodigo();
+        int idAutor = noticiaEmEdicao != null ? noticiaEmEdicao.getIdAutor() : SessaoUsuario.getUsuarioLogado().getId();
 
-        int idNoticiaGerado = noticiaDAO.inserirRetornandoId(novaNoticia);
-        if (idNoticiaGerado <= 0) {
-            lblMensagem.setText("Erro ao salvar a notícia no banco de dados.");
-            return;
+        if (noticiaEmEdicao != null) {
+            noticiaEmEdicao.setTitulo(titulo);
+            noticiaEmEdicao.setResumo(resumo);
+            noticiaEmEdicao.setTexto(texto);
+            noticiaEmEdicao.setImagemCapa(caminhoParaBanco);
+            noticiaEmEdicao.setCategoria(categoria);
+            noticiaEmEdicao.setIdAutor(idAutor);
+            noticiaEmEdicao.setDataPublicacao(dataPublicacao);
+            noticiaEmEdicao.setSituacao(situacao);
+
+            noticiaDAO.editar(noticiaEmEdicao);
+        } else {
+            Noticia novaNoticia = new Noticia(
+                    titulo,
+                    resumo,
+                    texto,
+                    caminhoParaBanco,
+                    categoria,
+                    idAutor,
+                    dataPublicacao,
+                    situacao
+            );
+            noticiaDAO.inserir(novaNoticia);
         }
 
         voltarFeed();
