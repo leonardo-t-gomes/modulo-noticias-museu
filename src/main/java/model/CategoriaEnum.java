@@ -1,5 +1,11 @@
 package model;
 
+/*
+ * Enum que representa as categorias possíveis de uma notícia no sistema. Cada
+ * valor associa um código numérico inteiro (usado na persistência e nos filtros)
+ * a uma descrição amigável exibida na interface, além de oferecer busca pelo
+ * código com fallback seguro para EXPOSICAO.
+ */
 public enum CategoriaEnum {
     EXPOSICAO(1, "Exposições"),
     EVENTO(2, "Eventos"),
@@ -9,6 +15,7 @@ public enum CategoriaEnum {
     private final int codigo;
     private final String descricao;
 
+    // Associa o código numérico e o rótulo legível a cada constante do enum
     CategoriaEnum(int codigo, String descricao) {
         this.codigo = codigo;
         this.descricao = descricao;
@@ -22,6 +29,7 @@ public enum CategoriaEnum {
         return descricao;
     }
 
+    // Localiza a categoria pelo código inteiro; se não encontrar, retorna EXPOSICAO
     public static CategoriaEnum buscarPorCodigo(int codigo) {
         for (CategoriaEnum cat : values()) {
             if (cat.codigo == codigo) {

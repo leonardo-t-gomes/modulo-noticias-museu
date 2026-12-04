@@ -25,6 +25,12 @@ import model.Noticia;
 import model.PerfilAcessoEnum;
 import model.Usuario;
 
+/*
+ * Controller da tela principal do feed de notícias. Ele coordena a listagem,
+ * a filtragem por título e categoria, a exibição completa da notícia selecionada
+ * (com imagem de capa quando disponível), o controle de sessão do usuário e
+ * as ações de criar, editar ou excluir notícias para perfis autorizados.
+ */
 public class FeedController {
 
     @FXML private Label lblUsuarioLogado;
@@ -44,6 +50,7 @@ public class FeedController {
 
     private NoticiaDAO noticiaDAO;
 
+    // Inicializa o DAO, prepara os componentes da tela, carrega o feed e escuta seleções na lista
     @FXML
     public void initialize() {
         this.noticiaDAO = new NoticiaDAO();
@@ -54,11 +61,13 @@ public class FeedController {
         limparDetalhe();
         carregarNoticias();
 
+        // Atualiza o painel de detalhes sempre que o usuário escolhe outra notícia na lista
         listNoticias.getSelectionModel().selectedItemProperty().addListener((obs, antiga, nova) -> {
             mostrarDetalhe(nova);
         });
     }
 
+    // Define como cada item Noticia aparece na ListView (título e data de publicação)
     private void configurarLista() {
         listNoticias.setCellFactory(lv -> new ListCell<>() {
             @Override
@@ -74,11 +83,13 @@ public class FeedController {
         });
     }
 
+    // Preenche o ComboBox de categorias com os valores do enum e define o texto placeholder
     private void configurarFiltroCategoria() {
         cbFiltroCategoria.setItems(FXCollections.observableArrayList(CategoriaEnum.values()));
         cbFiltroCategoria.setPromptText("Todas as categorias");
     }
 
+    // Ajusta rótulos, botão de login/logout e visibilidade de criação conforme a sessão ativa
     private void atualizarEstadoSessao() {
         boolean logado = SessaoUsuario.estaLogado() && SessaoUsuario.getUsuarioLogado() != null;
         if (logado) {
@@ -96,6 +107,7 @@ public class FeedController {
         btnNovaNoticia.setManaged(podeGerenciar);
     }
 
+    // Encerra a sessão se estiver logado ou navega para a tela de login caso seja visitante
     @FXML
     public void acaoSessao() {
         if (SessaoUsuario.estaLogado() && SessaoUsuario.getUsuarioLogado() != null) {
@@ -107,6 +119,7 @@ public class FeedController {
         }
     }
 
+    // Verifica se o usuário logado tem perfil de administrador ou editor para gerenciar notícias
     private boolean usuarioPodeGerenciar() {
         if (!SessaoUsuario.estaLogado() || SessaoUsuario.getUsuarioLogado() == null) {
             return false;
@@ -115,11 +128,13 @@ public class FeedController {
         return perfil == PerfilAcessoEnum.ADMINISTRADOR || perfil == PerfilAcessoEnum.EDITOR;
     }
 
+    // Busca todas as notícias disponíveis no DAO e atualiza a lista visual
     private void carregarNoticias() {
         List<Noticia> noticias = noticiaDAO.getNoticia();
         listNoticias.setItems(FXCollections.observableArrayList(noticias));
     }
 
+    // Filtra as notícias por termo de busca e categoria selecionada, limpando os detalhes em seguida
     @FXML
     public void buscarNoticias() {
         String termo = txtBusca.getText() != null ? txtBusca.getText().trim() : "";
@@ -138,6 +153,7 @@ public class FeedController {
         limparDetalhe();
     }
 
+    // Limpa os campos de filtro, recarrega todas as notícias e esvazia o painel de detalhes
     @FXML
     public void limparBusca() {
         txtBusca.clear();
@@ -146,6 +162,7 @@ public class FeedController {
         limparDetalhe();
     }
 
+    // Exibe título, metadados, resumo, texto completo, capa e botões de ação da notícia escolhida
     private void mostrarDetalhe(Noticia noticia) {
         if (noticia == null) {
             limparDetalhe();
@@ -168,6 +185,7 @@ public class FeedController {
         boxAcoesNoticia.setManaged(mostrarAcoes);
     }
 
+    // Carrega a imagem de capa a partir de um caminho de arquivo local se ele existir
     private void carregarImagemCapa(String caminho) {
         imgDetalheCapa.setImage(null);
         if (caminho == null || caminho.isBlank()) {
@@ -183,6 +201,7 @@ public class FeedController {
         }
     }
 
+    // Restaura o painel lateral/inferior de detalhes para o estado vazio inicial
     private void limparDetalhe() {
         lblDetalheTitulo.setText("Selecione uma notícia na lista");
         lblDetalheMeta.setText("");
@@ -193,12 +212,14 @@ public class FeedController {
         boxAcoesNoticia.setManaged(false);
     }
 
+    // Prepara o formulário para criação de nova notícia e navega para FormNoticiaView.fxml
     @FXML
     public void abrirNovaNoticia() {
         FormNoticiaController.prepararEdicao(null);
         NavegadorView.irPara(listNoticias, "FormNoticiaView.fxml", "Nova Notícia - Museu Treze de Maio");
     }
 
+    // Envia a notícia selecionada para edição caso o usuário tenha permissão de gerenciamento
     @FXML
     public void editarNoticiaSelecionada() {
         Noticia selecionada = listNoticias.getSelectionModel().getSelectedItem();
@@ -209,6 +230,7 @@ public class FeedController {
         NavegadorView.irPara(listNoticias, "FormNoticiaView.fxml", "Editar Notícia - Museu Treze de Maio");
     }
 
+    // Pede confirmação ao usuário e, se aprovado, exclui a notícia selecionada e atualiza a tela
     @FXML
     public void excluirNoticiaSelecionada() {
         Noticia selecionada = listNoticias.getSelectionModel().getSelectedItem();

@@ -10,17 +10,26 @@ import model.PerfilAcessoEnum;
 import model.SituacaoEnum;
 import model.Usuario;
 
+/*
+ * Classe utilitária final responsável por popular o banco de dados com dados
+ * iniciais (seed) quando ele ainda está vazio. Ela cria os usuários padrão
+ * (administrador, editor e leitor) e insere notícias iniciais de exemplo
+ * (publicadas e em rascunho) vinculadas aos autores cadastrados.
+ */
 public final class SeedBanco {
 
     private static final String SENHA_PADRAO = "Museu@123";
 
+    // Construtor privado para impedir instanciação da classe utilitária
     private SeedBanco() {
     }
 
+    // Verifica se há usuários e notícias no banco e insere os registros iniciais se necessário
     public static void inicializar() {
         UsuarioDAO usuarioDAO = new UsuarioDAO();
         NoticiaDAO noticiaDAO = new NoticiaDAO();
 
+        // Cria os três perfis básicos apenas se a tabela de usuários estiver vazia
         List<Usuario> usuariosExistentes = usuarioDAO.listarTodos();
         if (usuariosExistentes.isEmpty()) {
             Usuario admin = new Usuario();
@@ -45,6 +54,7 @@ public final class SeedBanco {
             usuarioDAO.inserir(leitor, SENHA_PADRAO);
         }
 
+        // Busca os usuários cadastrados para obter IDs de autores válidos para as notícias
         List<Usuario> usuariosAtualizados = usuarioDAO.listarTodos();
         if (usuariosAtualizados.isEmpty()) {
             return;
@@ -53,6 +63,7 @@ public final class SeedBanco {
         int idAutorPrincipal = usuariosAtualizados.get(0).getId();
         int idSegundoAutor = usuariosAtualizados.size() > 1 ? usuariosAtualizados.get(1).getId() : idAutorPrincipal;
 
+        // Popula notícias iniciais apenas se não houver notícias publicadas cadastradas
         if (noticiaDAO.getNoticia().isEmpty()) {
             noticiaDAO.inserir(new Noticia(
                     0,

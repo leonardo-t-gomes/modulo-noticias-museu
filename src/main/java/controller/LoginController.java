@@ -17,6 +17,12 @@ import model.Usuario;
 import java.io.IOException;
 import java.net.URL;
 
+/*
+ * Controller da tela de login. Ele lê e normaliza os campos de e-mail e senha,
+ * valida o preenchimento, consulta o UsuarioDAO para autenticar o usuário,
+ * registra a sessão ativa em SessaoUsuario quando o login dá certo e retorna
+ * para a tela do feed (ou exibe mensagem de erro em caso de falha).
+ */
 public class LoginController {
 
     @FXML
@@ -30,8 +36,10 @@ public class LoginController {
 
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
+    // Valida os campos, autentica o usuário no banco, inicia a sessão e redireciona ao feed
     @FXML
     private void fazerLogin(ActionEvent event) {
+        // Normaliza o e-mail (sem espaços e em minúsculas) e lê a senha digitada
         String email = (txtEmail != null && txtEmail.getText() != null)
                 ? txtEmail.getText().trim().toLowerCase()
                 : "";
@@ -39,6 +47,7 @@ public class LoginController {
                 ? txtSenha.getText()
                 : "";
 
+        // Exige que ambos os campos estejam preenchidos antes de consultar o banco
         if (email.isEmpty() || senha.isEmpty()) {
             if (lblMensagem != null) {
                 lblMensagem.setText("Preencha e-mail e senha.");
@@ -46,6 +55,7 @@ public class LoginController {
             return;
         }
 
+        // Autentica as credenciais e, se válido, abre a sessão e volta para o feed
         Usuario usuario = usuarioDAO.autenticar(email, senha);
 
         if (usuario != null) {
@@ -59,8 +69,10 @@ public class LoginController {
         }
     }
 
+    // Localiza o FXML do feed, carrega a nova cena e troca o conteúdo da janela atual
     @FXML
     private void voltarFeed(ActionEvent event) {
+        // Busca o arquivo FXML do feed a partir da raiz do classpath
         String caminhoFxml = "/br/com/museutrezedemaio/modulonoticiasmuseu/FeedView.fxml";
         URL fxmlLocation = getClass().getResource(caminhoFxml);
 
@@ -69,6 +81,7 @@ public class LoginController {
         }
 
         try {
+            // Carrega o layout da tela do feed e aplica na janela obtida pelo evento
             FXMLLoader loader = new FXMLLoader(fxmlLocation);
             Parent root = loader.load();
 
