@@ -1,42 +1,38 @@
 package br.com.museutrezedemaio.modulonoticiasmuseu;
 
-import dao.UsuarioDAO;
+import java.net.URL;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import model.PerfilAcessoEnum;
-import model.Usuario;
+import util.SeedBanco;
 
 public class HelloApplication extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
-        garantirAdministradorInicial();
+        inicializarDadosIniciais();
 
-        FXMLLoader fxmlLoader = new FXMLLoader(HelloApplication.class.getResource("/view/FeedView.fxml"));
+        URL fxmlUrl = HelloApplication.class.getResource("/view/FeedView.fxml");
+        if (fxmlUrl == null) {
+            fxmlUrl = HelloApplication.class.getResource("FeedView.fxml");
+        }
+        if (fxmlUrl == null) {
+            throw new IllegalStateException("FeedView.fxml não encontrado no classpath.");
+        }
+
+        FXMLLoader fxmlLoader = new FXMLLoader(fxmlUrl);
         Scene scene = new Scene(fxmlLoader.load());
         stage.setTitle("Museu Treze de Maio");
         stage.setScene(scene);
         stage.show();
     }
 
-    private void garantirAdministradorInicial() {
+    private void inicializarDadosIniciais() {
         try {
-            UsuarioDAO usuarioDAO = new UsuarioDAO();
-            if (!usuarioDAO.listarTodos().isEmpty()) {
-                return;
-            }
-
-            Usuario admin = new Usuario();
-            admin.setNome("Administrador");
-            admin.setEmail("admin@museutrezedemaio.org.br");
-            admin.setPerfilAcesso(PerfilAcessoEnum.ADMINISTRADOR);
-            admin.setAtivo(true);
-
-            usuarioDAO.inserir(admin, "Admin@123");
+            SeedBanco.inicializar();
         } catch (Exception e) {
-            System.out.println("Aviso ao verificar administrador inicial: " + e.getMessage());
+            System.out.println("Aviso ao inicializar dados padrão: " + e.getMessage());
         }
     }
 

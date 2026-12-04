@@ -27,7 +27,9 @@
         <Label text="Feed de Notícias - Museu Treze de Maio"
                style="-fx-font-size: 18px; -fx-font-weight: bold;" />
         <Region HBox.hgrow="ALWAYS" />
+        <Label fx:id="lblUsuarioLogado" text="Visitante" style="-fx-text-fill: #4b5563;" />
         <Button fx:id="btnNovaNoticia" text="+ Nova Notícia" onAction="#abrirNovaNoticia" />
+        <Button fx:id="btnAcaoSessao" text="Entrar" onAction="#acaoSessao" />
     </HBox>
 
     <HBox spacing="10.0" alignment="CENTER_LEFT">

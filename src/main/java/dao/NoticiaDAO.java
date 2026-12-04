@@ -18,7 +18,7 @@ import model.SituacaoEnum;
 public class NoticiaDAO {
 
     private static final String COLUNAS_NOTICIA =
-            "id_noticia, titulo, resumo, texto, imagem_capa, categoria, id_usuario, data_publicacao, situacao, destaque";
+            "id_noticia, titulo, resumo, texto, imagem_capa, categoria, id_usuario, data_publicacao, situacao";
 
     private final Conexao conexao;
     private final Connection conn;
@@ -41,8 +41,7 @@ public class NoticiaDAO {
                 rs.getInt("categoria"),
                 rs.getInt("id_usuario"),
                 dataPublicacao,
-                SituacaoEnum.buscarEtiqueta(rs.getInt("situacao")),
-                rs.getBoolean("destaque")
+                SituacaoEnum.buscarEtiqueta(rs.getInt("situacao"))
         );
     }
 
@@ -70,7 +69,6 @@ public class NoticiaDAO {
                 ? noticia.getSituacao().getCodigo()
                 : SituacaoEnum.RASCUNHO.getCodigo();
         stmt.setInt(8, codigoSituacao);
-        stmt.setBoolean(9, noticia.isDestaque());
     }
 
     public List<Noticia> getNoticiaTitulo(String titulo) {
@@ -80,7 +78,7 @@ public class NoticiaDAO {
         }
         String sql = "SELECT " + COLUNAS_NOTICIA + " FROM NOTICIA "
                 + "WHERE titulo LIKE ? AND situacao = ? "
-                + "ORDER BY destaque DESC, data_publicacao DESC, id_noticia DESC";
+                + "ORDER BY data_publicacao DESC, id_noticia DESC";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, "%" + titulo + "%");
             stmt.setInt(2, SituacaoEnum.PUBLICADO.getCodigo());
@@ -104,7 +102,7 @@ public class NoticiaDAO {
         }
         String sql = "SELECT " + COLUNAS_NOTICIA + " FROM NOTICIA "
                 + "WHERE situacao = ? "
-                + "ORDER BY destaque DESC, data_publicacao DESC, id_noticia DESC";
+                + "ORDER BY data_publicacao DESC, id_noticia DESC";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, SituacaoEnum.PUBLICADO.getCodigo());
             try (ResultSet rs = stmt.executeQuery()) {
@@ -126,7 +124,7 @@ public class NoticiaDAO {
             return;
         }
         String sql = "INSERT INTO NOTICIA (" + COLUNAS_NOTICIA.replace("id_noticia, ", "") + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             preencherParametrosEscrita(stmt, noticia);
             stmt.executeUpdate();
@@ -141,11 +139,11 @@ public class NoticiaDAO {
             return;
         }
         String sql = "UPDATE NOTICIA SET titulo = ?, resumo = ?, texto = ?, imagem_capa = ?, "
-                + "categoria = ?, id_usuario = ?, data_publicacao = ?, situacao = ?, destaque = ? "
+                + "categoria = ?, id_usuario = ?, data_publicacao = ?, situacao = ? "
                 + "WHERE id_noticia = ?";
         try (PreparedStatement stat = conn.prepareStatement(sql)) {
             preencherParametrosEscrita(stat, noticia);
-            stat.setInt(10, noticia.getId());
+            stat.setInt(9, noticia.getId());
             stat.executeUpdate();
         } catch (SQLException ex) {
             System.out.println("Erro ao atualizar noticia: " + ex.getMessage());
@@ -172,7 +170,7 @@ public class NoticiaDAO {
             return -1;
         }
         String sql = "INSERT INTO NOTICIA (" + COLUNAS_NOTICIA.replace("id_noticia, ", "") + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             preencherParametrosEscrita(stmt, noticia);
             stmt.executeUpdate();

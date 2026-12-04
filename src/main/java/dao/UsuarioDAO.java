@@ -20,6 +20,10 @@ public class UsuarioDAO {
     }
 
     public Usuario autenticar(String email, String senhaDigitada) {
+        if (conn == null) {
+            System.out.println("Erro ao autenticar usuario: conexao nula.");
+            return null;
+        }
         String sql = "SELECT id_usuario, nome, email, senha, perfil_acesso, ativo FROM USUARIO WHERE email = ? AND ativo = 1";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, email);
@@ -38,6 +42,10 @@ public class UsuarioDAO {
     }
 
     public boolean emailJaExiste(String email, int idIgnorar) {
+        if (conn == null) {
+            System.out.println("Erro ao verificar e-mail: conexao nula.");
+            return false;
+        }
         String sql = "SELECT COUNT(*) FROM USUARIO WHERE email = ? AND id_usuario <> ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, email);
@@ -54,6 +62,10 @@ public class UsuarioDAO {
     }
 
     public boolean inserir(Usuario usuario, String senhaPura) {
+        if (conn == null) {
+            System.out.println("Erro ao inserir usuario: conexao nula.");
+            return false;
+        }
         String sql = "INSERT INTO USUARIO (nome, email, senha, perfil_acesso, ativo) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setString(1, usuario.getNome());
@@ -70,6 +82,10 @@ public class UsuarioDAO {
 
     public List<Usuario> listarTodos() {
         List<Usuario> lista = new ArrayList<>();
+        if (conn == null) {
+            System.out.println("Erro ao listar usuarios: conexao nula.");
+            return lista;
+        }
         String sql = "SELECT id_usuario, nome, email, perfil_acesso, ativo FROM USUARIO ORDER BY nome";
         try (PreparedStatement stmt = conn.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -83,6 +99,10 @@ public class UsuarioDAO {
     }
 
     public boolean alterarStatusAtivo(int idUsuario, boolean ativo) {
+        if (conn == null) {
+            System.out.println("Erro ao alterar status do usuario: conexao nula.");
+            return false;
+        }
         String sql = "UPDATE USUARIO SET ativo = ? WHERE id_usuario = ?";
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setBoolean(1, ativo);
@@ -95,6 +115,10 @@ public class UsuarioDAO {
     }
 
     public boolean atualizarProprioPerfil(int idUsuario, String nome, String email, String novaSenhaPura) {
+        if (conn == null) {
+            System.out.println("Erro ao atualizar perfil: conexao nula.");
+            return false;
+        }
         boolean alteraSenha = novaSenhaPura != null && !novaSenhaPura.isBlank();
         String sql = alteraSenha
                 ? "UPDATE USUARIO SET nome = ?, email = ?, senha = ? WHERE id_usuario = ?"

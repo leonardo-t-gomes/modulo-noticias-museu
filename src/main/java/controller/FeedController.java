@@ -23,10 +23,13 @@ import javafx.scene.layout.HBox;
 import model.CategoriaEnum;
 import model.Noticia;
 import model.PerfilAcessoEnum;
+import model.Usuario;
 
 public class FeedController {
 
+    @FXML private Label lblUsuarioLogado;
     @FXML private Button btnNovaNoticia;
+    @FXML private Button btnAcaoSessao;
     @FXML private TextField txtBusca;
     @FXML private ComboBox<CategoriaEnum> cbFiltroCategoria;
     @FXML private ListView<Noticia> listNoticias;
@@ -47,7 +50,7 @@ public class FeedController {
 
         configurarLista();
         configurarFiltroCategoria();
-        atualizarPermissoesTopo();
+        atualizarEstadoSessao();
         limparDetalhe();
         carregarNoticias();
 
@@ -63,12 +66,9 @@ public class FeedController {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setText(null);
-                    setStyle("");
                 } else {
                     String data = item.getDataPublicacao() != null ? item.getDataPublicacao().toString() : "Sem data";
-                    String prefixoDestaque = item.isDestaque() ? "[DESTAQUE] " : "";
-                    setText(prefixoDestaque + item.getTitulo() + " (" + data + ")");
-                    setStyle(item.isDestaque() ? "-fx-font-weight: bold;" : "");
+                    setText(item.getTitulo() + " (" + data + ")");
                 }
             }
         });
@@ -79,10 +79,32 @@ public class FeedController {
         cbFiltroCategoria.setPromptText("Todas as categorias");
     }
 
-    private void atualizarPermissoesTopo() {
+    private void atualizarEstadoSessao() {
+        boolean logado = SessaoUsuario.estaLogado() && SessaoUsuario.getUsuarioLogado() != null;
+        if (logado) {
+            Usuario usuario = SessaoUsuario.getUsuarioLogado();
+            String perfilDesc = usuario.getPerfilAcesso() != null ? usuario.getPerfilAcesso().getDescricao() : "";
+            lblUsuarioLogado.setText(usuario.getNome() + (perfilDesc.isBlank() ? "" : " (" + perfilDesc + ")"));
+            btnAcaoSessao.setText("Sair");
+        } else {
+            lblUsuarioLogado.setText("Visitante");
+            btnAcaoSessao.setText("Entrar");
+        }
+
         boolean podeGerenciar = usuarioPodeGerenciar();
         btnNovaNoticia.setVisible(podeGerenciar);
         btnNovaNoticia.setManaged(podeGerenciar);
+    }
+
+    @FXML
+    public void acaoSessao() {
+        if (SessaoUsuario.estaLogado() && SessaoUsuario.getUsuarioLogado() != null) {
+            SessaoUsuario.encerrarSessao();
+            atualizarEstadoSessao();
+            mostrarDetalhe(listNoticias.getSelectionModel().getSelectedItem());
+        } else {
+            NavegadorView.irPara(btnAcaoSessao, "LoginView.fxml", "Login - Museu Treze de Maio");
+        }
     }
 
     private boolean usuarioPodeGerenciar() {
@@ -130,14 +152,12 @@ public class FeedController {
             return;
         }
 
-        String prefixoDestaque = noticia.isDestaque() ? "[DESTAQUE] " : "";
-        lblDetalheTitulo.setText(prefixoDestaque + noticia.getTitulo());
+        lblDetalheTitulo.setText(noticia.getTitulo());
 
         String categoriaNome = CategoriaEnum.buscarPorCodigo(noticia.getCategoria()).getDescricao();
         String dataStr = noticia.getDataPublicacao() != null ? noticia.getDataPublicacao().toString() : "Sem data";
         String situacaoStr = noticia.getSituacao() != null ? noticia.getSituacao().getDescricao() : "";
-        String destaqueStr = noticia.isDestaque() ? " | Destaque: Sim" : "";
-        lblDetalheMeta.setText("Categoria: " + categoriaNome + " | Data: " + dataStr + " | Situação: " + situacaoStr + destaqueStr);
+        lblDetalheMeta.setText("Categoria: " + categoriaNome + " | Data: " + dataStr + " | Situação: " + situacaoStr);
 
         lblDetalheResumo.setText(noticia.getResumo());
         txtDetalheTexto.setText(noticia.getTexto());

@@ -15,18 +15,19 @@ public class Conexao {
 
     private Properties carregarConfig() {
         Properties props = new Properties();
-        Path externo = Path.of(ARQUIVO_CONFIG);
+        Path externo = Path.of(ARQUIVO_CONFIG).toAbsolutePath();
 
         try {
             if (Files.exists(externo)) {
                 try (InputStream in = Files.newInputStream(externo)) {
                     props.load(in);
+                    return props;
                 }
-            } else {
-                try (InputStream in = Conexao.class.getResourceAsStream("/" + ARQUIVO_CONFIG)) {
-                    if (in != null) {
-                        props.load(in);
-                    }
+            }
+
+            try (InputStream in = Conexao.class.getResourceAsStream("/" + ARQUIVO_CONFIG)) {
+                if (in != null) {
+                    props.load(in);
                 }
             }
         } catch (Exception e) {
@@ -42,7 +43,8 @@ public class Conexao {
         String password = props.getProperty("db.password", "");
 
         if (url == null || url.isBlank() || user == null || user.isBlank()) {
-            System.out.println("Configure db.url e db.user no arquivo " + ARQUIVO_CONFIG);
+            System.out.println("Configure db.url e db.user no arquivo " + ARQUIVO_CONFIG
+                    + " (procurado em: " + Path.of(ARQUIVO_CONFIG).toAbsolutePath() + ")");
             return null;
         }
 
