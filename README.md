@@ -17,24 +17,20 @@ O banco de dados roda localmente no MySQL e o script de criação e carga inicia
 
 1. Certifique-se de que o serviço do MySQL está em execução na máquina.
 2. Execute o arquivo `banco_de_dados/database.sql` no cliente MySQL (MySQL Workbench, DBeaver ou terminal) para:
-   - Criar o schema `museu_treze_de_maio`.
-   - Criar as tabelas `USUARIO` e `NOTICIA` (com `perfil_acesso`, `categoria` e `situacao` numéricos, `imagem_capa VARCHAR(255) NULL` e chave estrangeira de `NOTICIA.id_usuario` para `USUARIO.id_usuario`).
-   - Inserir os usuários e notícias iniciais de teste.
+  - Criar o schema `museu_treze_de_maio`.
+  - Criar as tabelas `USUARIO` e `NOTICIA` (com `perfil_acesso`, `categoria` e `situacao` numéricos, `imagem_capa VARCHAR(255) NULL` e chave estrangeira de `NOTICIA.id_usuario` para `USUARIO.id_usuario`).
+  - Inserir os usuários e notícias iniciais de teste.
 3. Exemplo via terminal:
 
-```bash
 mysql -u root -p < banco_de_dados/database.sql
-```
 
 - **Banco já existente:** como o script usa `CREATE TABLE IF NOT EXISTS`, alterações de estrutura não são aplicadas automaticamente em tabelas já criadas. Se necessário, recrie o banco/tabelas do zero antes de executar `banco_de_dados/database.sql`.
 - **Integridade referencial:** `NOTICIA.id_usuario` referencia `USUARIO.id_usuario` (`ON DELETE RESTRICT`). Garanta que o `id_usuario` usado ao criar ou editar notícia exista na tabela `USUARIO`.
 - **Configuração da conexão:** copie `config.example.properties` para `config.properties` na raiz do projeto (arquivo ignorado pelo `.gitignore`) e informe URL, usuário e senha do seu MySQL local:
 
-```properties
 db.url=jdbc:mysql://localhost:3306/museu_treze_de_maio?useSSL=false&serverTimezone=America/Sao_Paulo&allowPublicKeyRetrieval=true
 db.user=root
 db.password=sua_senha_aqui
-```
 
 ---
 
@@ -51,10 +47,8 @@ db.password=sua_senha_aqui
 
 Na raiz do projeto, execute:
 
-```bash
 mvn clean compile
 mvn javafx:run
-```
 
 Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn clean compile` e inicie a classe principal pela sua IDE ou informando `--module-path` e `--add-modules` correspondentes ao JavaFX 21.
 
@@ -62,10 +56,9 @@ Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn cle
 
 ## 3. Fluxo e Funcionalidades do Módulo de Notícias
 
-- **Feed (`FeedView.fxml` / `FeedController.java`):** exibe as notícias publicadas (`situacao = 2`) ordenadas por data de publicação e ID, permite buscar notícias por título e filtrar por categoria (`ComboBox<CategoriaEnum>`) e mostra no painel de detalhes título, metadados (categoria, data de publicação e situação), resumo, texto completo e imagem de capa (quando o arquivo existir em `uploads/noticias/`).
-- **Criar notícia (`+ Nova Notícia` -> `FormNoticiaView.fxml` / `FormNoticiaController.java`):** disponível para perfis `ADMINISTRADOR` e `EDITOR`; permite preencher título, resumo, categoria (`ComboBox<CategoriaEnum>`), data de publicação, situação (`SituacaoEnum`), texto completo e selecionar uma imagem de capa opcional (copiada para `uploads/noticias/`).
-- **Editar notícia (`Editar`):** exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; carrega os dados da notícia selecionada no formulário e persiste as alterações via `NoticiaDAO.atualizar(...)`.
-- **Excluir notícia (`Excluir`):** exibido para a notícia selecionada no feed quando o usuário logado possui perfil `ADMINISTRADOR` ou `EDITOR`; solicita confirmação antes de remover o registro via `NoticiaDAO.excluir(...)` e atualiza a lista do feed.
+- **Feed (`FeedView.fxml` / `FeedController.java`):** exibe as notícias publicadas (`situacao = 2`) ordenadas por data de publicação e ID, permite buscar notícias por título e filtrar por categoria (`ComboBox<CategoriaEnum>`) e mostra no painel de detalhes título, metadados (categoria, data de publicação e situação), resumo, texto completo e imagem de capa (quando o arquivo existir em `uploads/noticias/`). Também gerencia o estado da sessão e exibe atalhos conforme o perfil autenticado (`Gerenciar Notícias`, `Usuários` para administrador e `Meu Perfil`).
+- **Criar e editar notícias (`FormNoticiaView.fxml` / `FormNoticiaController.java`):** disponível para perfis `ADMINISTRADOR` e `EDITOR`; permite cadastrar novas notícias ou selecionar registros existentes na tabela de gestão (incluindo rascunhos, publicadas e arquivadas via `NoticiaDAO.getTodasNoticias()`), editar campos e alterar a situação (por exemplo, promover um rascunho para publicada), escolher imagem de capa opcional (copiada para `uploads/noticias/`) e persistir via `NoticiaDAO.inserir(...)` ou `NoticiaDAO.atualizar(...)`.
+- **Excluir notícia (`FormNoticiaView.fxml` / `FormNoticiaController.java`):** na tabela de notícias da tela de gestão, permite selecionar uma notícia e acionar a exclusão (para perfis `ADMINISTRADOR` e `EDITOR`), solicitando confirmação antes de remover o registro no banco via `NoticiaDAO.excluir(...)` e atualizando a tabela e o formulário.
 
 ---
 
@@ -90,4 +83,5 @@ Caso o `javafx-maven-plugin` não esteja configurado no `pom.xml`, rode `mvn cle
 - **Erro de conexão com o MySQL:** verifique se o serviço do MySQL está rodando, se a porta `3306` está disponível e se `config.properties` existe na raiz com URL, usuário e senha corretos.
 - **Falha de login com usuário inicial:** confira se o hash inserido em `banco_de_dados/database.sql` foi gerado com `SenhaUtil.gerarHash(...)` para a senha informada no teste.
 - **Mudança no FXML ou classe não reflete ao rodar:** faça um **Rebuild** na IDE ou execute `mvn clean compile` novamente para atualizar `target/classes`.
+- **Erro ao carregar view (`LoadException`):** confira se todos os `fx:id` e handlers `onAction` declarados no arquivo `.fxml` existem no respectivo controller e se o projeto foi recompilado.
 - **Imagem de capa não carrega:** confira se o caminho salvo em `imagem_capa` existe no disco (por exemplo, dentro de `uploads/noticias/`) e se o formato é suportado (`.png`, `.jpg`, `.jpeg`, `.webp`).
