@@ -12,13 +12,19 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.UUID;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputControl;
@@ -33,10 +39,10 @@ import model.SituacaoEnum;
 import util.LimitesCampo;
 
 /*
- * Controller do formulário de criação e edição de notícias. Ele valida a permissão
- * do usuário logado, configura limites e contadores de caracteres, carrega os dados
- * quando em modo de edição, permite escolher e salvar a imagem de capa no disco e
- * persiste a notícia nova ou atualizada antes de retornar ao feed.
+- Controller do formulário de criação, edição e exclusão de notícias. Ele valida a
+- permissão do usuário logado, exibe uma tabela com todas as notícias (incluindo
+- rascunhos) para seleção, alteração de situação e exclusão, configura limites e
+- contadores de caracteres, permite escolher a imagem de capa e persiste os dados.
  */
 public class FormNoticiaController {
 
@@ -58,16 +64,24 @@ public class FormNoticiaController {
     @FXML private Label lblContadorTexto;
     @FXML private Label lblMensagem;
 
+    @FXML private TableView<Noticia> tblNoticias;
+    @FXML private TableColumn<Noticia, String> colTitulo;
+    @FXML private TableColumn<Noticia, String> colSituacao;
+    @FXML private TableColumn<Noticia, String> colCategoria;
+    @FXML private TableColumn<Noticia, String> colData;
+    @FXML private Button btnExcluirNoticia;
+
     private NoticiaDAO noticiaDAO;
     private File arquivoImagemSelecionado;
     private Noticia noticiaEmEdicao;
+    private boolean sincronizandoTabela;
 
     // Guarda temporariamente a notícia escolhida para edição antes de abrir o formulário
     public static void prepararEdicao(Noticia noticia) {
         noticiaParaEditar = noticia;
     }
 
-    // Verifica permissão, configura campos e combos, e preenche modo edição ou novo cadastro
+    // Verifica permissão, configura campos, combos e tabela, e preenche modo edição ou novo cadastro
     @FXML
     public void initialize() {
         // Bloqueia acesso direto ao formulário se não houver usuário autorizado na sessão
@@ -93,34 +107,181 @@ public class FormNoticiaController {
         cbSituacao.setItems(FXCollections.observableArrayList(SituacaoEnum.values()));
         configurarComboSituacao();
 
+        configurarTabelaNoticias();
+        carregarTabelaNoticias();
+
         // Carrega os dados da notícia em edição ou define valores padrão para uma nova notícia
         if (noticiaEmEdicao != null) {
             preencherFormularioEdicao(noticiaEmEdicao);
+            selecionarNoticiaNaTabela(noticiaEmEdicao);
         } else {
-            lblTituloTela.setText("Nova Notícia - Museu Treze de Maio");
-            dpDataPublicacao.setValue(LocalDate.now());
-            cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
-            cbSituacao.setValue(SituacaoEnum.PUBLICADO);
-            if (chkDestaque != null) {
-                chkDestaque.setSelected(false);
+            prepararNovoCadastro();
+        }
+    }
+
+    // Configura as colunas e o listener de seleção da tabela de notícias (incluindo rascunhos)
+    private void configurarTabelaNoticias() {
+        if (tblNoticias == null) {
+            return;
+        }
+
+        if (colTitulo != null) {
+            colTitulo.setCellValueFactory(cell ->
+                    new SimpleStringProperty(cell.getValue().getTitulo() != null ? cell.getValue().getTitulo() : ""));
+        }
+
+        if (colSituacao != null) {
+            colSituacao.setCellValueFactory(cell -> {
+                SituacaoEnum sit = cell.getValue().getSituacao();
+                return new SimpleStringProperty(sit != null ? sit.getDescricao() : "");
+            });
+        }
+
+        if (colCategoria != null) {
+            colCategoria.setCellValueFactory(cell -> {
+                CategoriaEnum cat = CategoriaEnum.buscarPorCodigo(cell.getValue().getCategoria());
+                return new SimpleStringProperty(cat != null ? cat.getDescricao() : "");
+            });
+        }
+
+        if (colData != null) {
+            colData.setCellValueFactory(cell -> {
+                LocalDate data = cell.getValue().getDataPublicacao();
+                return new SimpleStringProperty(data != null ? data.toString() : "Sem data");
+            });
+        }
+
+        tblNoticias.getSelectionModel().selectedItemProperty().addListener((obs, antiga, selecionada) -> {
+            atualizarEstadoBotaoExcluir(selecionada != null);
+            if (sincronizandoTabela || selecionada == null) {
+                return;
             }
+            this.noticiaEmEdicao = selecionada;
+            this.arquivoImagemSelecionado = null;
+            if (lblMensagem != null) {
+                lblMensagem.setText("");
+            }
+            preencherFormularioEdicao(selecionada);
+        });
+    }
+
+    // Habilita ou desabilita o botão de exclusão conforme haja linha selecionada na tabela
+    private void atualizarEstadoBotaoExcluir(boolean temSelecao) {
+        if (btnExcluirNoticia != null) {
+            btnExcluirNoticia.setDisable(!temSelecao);
+        }
+    }
+
+    // Recarrega todas as notícias (rascunhos, publicadas e arquivadas) na TableView
+    private void carregarTabelaNoticias() {
+        if (tblNoticias == null || noticiaDAO == null) {
+            return;
+        }
+        sincronizandoTabela = true;
+        try {
+            tblNoticias.setItems(FXCollections.observableArrayList(noticiaDAO.getTodasNoticias()));
+            atualizarEstadoBotaoExcluir(false);
+        } finally {
+            sincronizandoTabela = false;
+        }
+    }
+
+    // Seleciona na tabela a notícia correspondente ao ID informado, se ela estiver listada
+    private void selecionarNoticiaNaTabela(Noticia alvo) {
+        if (tblNoticias == null || alvo == null) {
+            return;
+        }
+        sincronizandoTabela = true;
+        try {
+            for (Noticia n : tblNoticias.getItems()) {
+                if (n.getId() == alvo.getId()) {
+                    tblNoticias.getSelectionModel().select(n);
+                    atualizarEstadoBotaoExcluir(true);
+                    break;
+                }
+            }
+        } finally {
+            sincronizandoTabela = false;
+        }
+    }
+
+    // Limpa os campos e restaura o formulário para cadastrar uma notícia nova
+    @FXML
+    public void prepararNovoCadastro() {
+        this.noticiaEmEdicao = null;
+        this.arquivoImagemSelecionado = null;
+
+        if (tblNoticias != null) {
+            sincronizandoTabela = true;
+            try {
+                tblNoticias.getSelectionModel().clearSelection();
+                atualizarEstadoBotaoExcluir(false);
+            } finally {
+                sincronizandoTabela = false;
+            }
+        }
+
+        lblTituloTela.setText("Nova Notícia - Museu Treze de Maio");
+        txtTitulo.clear();
+        txtResumo.clear();
+        txtTexto.clear();
+        txtCaminhoImagem.clear();
+        imgPreview.setImage(null);
+        dpDataPublicacao.setValue(LocalDate.now());
+        cbCategoria.setValue(CategoriaEnum.EXPOSICAO);
+        cbSituacao.setValue(SituacaoEnum.RASCUNHO);
+        if (chkDestaque != null) {
+            chkDestaque.setSelected(false);
+        }
+        if (lblMensagem != null) {
+            lblMensagem.setText("");
+        }
+    }
+
+    // Exclui a notícia selecionada na tabela mediante confirmação e atualiza o formulário
+    @FXML
+    public void excluirNoticiaSelecionada() {
+        if (!SessaoUsuario.estaLogado() || SessaoUsuario.getUsuarioLogado() == null || !podeGerenciarNoticia()) {
+            lblMensagem.setText("Sem permissão para excluir notícias.");
+            return;
+        }
+
+        Noticia selecionada = tblNoticias != null ? tblNoticias.getSelectionModel().getSelectedItem() : null;
+        if (selecionada == null) {
+            lblMensagem.setText("Selecione uma notícia na tabela para excluir.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Confirmar exclusão");
+        alert.setHeaderText("Excluir notícia");
+        alert.setContentText("Deseja excluir \"" + selecionada.getTitulo() + "\"?");
+
+        if (alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            noticiaDAO.excluir(selecionada.getId());
+            carregarTabelaNoticias();
+            prepararNovoCadastro();
+            lblMensagem.setStyle("-fx-text-fill: #15803d; -fx-font-weight: bold;");
+            lblMensagem.setText("Notícia excluída com sucesso.");
         }
     }
 
     // Preenche os campos da tela com os valores atuais da notícia selecionada para edição
     private void preencherFormularioEdicao(Noticia noticia) {
-        lblTituloTela.setText("Editar Notícia - Museu Treze de Maio");
+        lblTituloTela.setText("Editar Notícia (#" + noticia.getId() + ") - Museu Treze de Maio");
         txtTitulo.setText(noticia.getTitulo());
         txtResumo.setText(noticia.getResumo());
         cbCategoria.setValue(CategoriaEnum.buscarPorCodigo(noticia.getCategoria()));
         dpDataPublicacao.setValue(noticia.getDataPublicacao() != null ? noticia.getDataPublicacao() : LocalDate.now());
-        cbSituacao.setValue(noticia.getSituacao() != null ? noticia.getSituacao() : SituacaoEnum.PUBLICADO);
+        cbSituacao.setValue(noticia.getSituacao() != null ? noticia.getSituacao() : SituacaoEnum.RASCUNHO);
         if (chkDestaque != null) {
             chkDestaque.setSelected(noticia.isDestaque());
         }
         txtTexto.setText(noticia.getTexto());
 
         // Exibe o caminho e a prévia da capa já cadastrada, se existir
+        imgPreview.setImage(null);
+        txtCaminhoImagem.clear();
         if (noticia.getImagemCapa() != null && !noticia.getImagemCapa().isBlank()) {
             txtCaminhoImagem.setText(noticia.getImagemCapa());
             carregarPreviewExistente(noticia.getImagemCapa());
@@ -215,6 +376,8 @@ public class FormNoticiaController {
     // Valida os campos obrigatórios, salva a imagem se houver nova seleção e insere ou atualiza a notícia
     @FXML
     public void salvarNoticia() {
+        lblMensagem.setStyle("-fx-text-fill: #dc2626; -fx-font-weight: bold;");
+
         // Garante que a permissão ainda é válida no momento de salvar
         if (!SessaoUsuario.estaLogado() || SessaoUsuario.getUsuarioLogado() == null || !podeGerenciarNoticia()) {
             lblMensagem.setText("Sem permissão para salvar notícias.");

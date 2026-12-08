@@ -16,11 +16,11 @@ import model.Noticia;
 import model.SituacaoEnum;
 
 /*
- * Classe DAO responsável por todas as operações de acesso a dados da entidade
- * Noticia no banco de dados. Ela centraliza a conexão JDBC, converte registros
- * SQL em objetos Noticia, preenche parâmetros de escrita com tratamento de valores
- * nulos/padrão e executa consultas de publicação, busca, inserção, atualização e
- * exclusão.
+- Classe DAO responsável por todas as operações de acesso a dados da entidade
+- Noticia no banco de dados. Ela centraliza a conexão JDBC, converte registros
+- SQL em objetos Noticia, preenche parâmetros de escrita com tratamento de valores
+- nulos/padrão e executa consultas de publicação, busca, inserção, atualização e
+- exclusão.
  */
 public class NoticiaDAO {
 
@@ -127,6 +127,27 @@ public class NoticiaDAO {
             }
         } catch (SQLException ex) {
             System.out.println("Erro ao consultar todas as Noticias: " + ex.getMessage());
+            return List.of();
+        }
+    }
+
+    // Lista todas as notícias (rascunhos, publicadas e arquivadas) para gestão no formulário
+    public List<Noticia> getTodasNoticias() {
+        if (conn == null) {
+            System.out.println("Erro ao consultar todas as Noticias (gestao): conexao nula.");
+            return List.of();
+        }
+        String sql = "SELECT " + COLUNAS_NOTICIA + " FROM NOTICIA "
+                + "ORDER BY id_noticia DESC, data_publicacao DESC";
+        try (PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            List<Noticia> listaNoticia = new ArrayList<>();
+            while (rs.next()) {
+                listaNoticia.add(mapearNoticia(rs));
+            }
+            return listaNoticia;
+        } catch (SQLException ex) {
+            System.out.println("Erro ao consultar todas as Noticias (gestao): " + ex.getMessage());
             return List.of();
         }
     }
